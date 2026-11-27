@@ -27,9 +27,11 @@
         <div class="notice">Die lokale Sortierung nutzt grobe PLZ-Mittelpunkte, keine Straßen- oder Verkehrsdaten. Bitte Route und Adressen prüfen.</div>
       </div>
       <div class="card">
-        <h2>Jamf School Geräte</h2>
+        <h2>Jamf School Geräte und Incidents</h2>
         <div class="jamf-bar"><div class="field"><label for="appPassword">App-Passwort</label><input id="appPassword" type="password" autocomplete="current-password" placeholder="Passwort für den Jamf-Zwischenserver"></div><button type="button" class="btn pickup" id="loadJamf">Jamf-Daten laden</button></div>
         <p id="jamfStatus" class="status" role="status" aria-live="polite">Das App-Passwort wird nur für diese Sitzung verwendet.</p>
+        <p class="hint">Incidents zuerst auf der angemeldeten Jamf-Seite als JSON herunterladen. <a href="jamf-incidents-helper.html" style="color:#9ecaff">Safari-Helfer einrichten</a>. Danach Jamf-Geräte und Standorte laden und die JSON-Datei hier auswählen.</p>
+        <div class="jamf-bar"><div class="field"><label for="incidentFile">Jamf-Incidents (JSON-Datei)</label><input id="incidentFile" type="file" accept=".json,application/json"></div><button type="button" class="btn" id="importIncidents">Offene Incidents zur Route</button></div>
         <div class="device-filters"><div class="field"><label for="ownerFilter">Benutzer oder Gerätename</label><input id="ownerFilter" placeholder="Suchen …"></div><div class="field"><label for="assetFilter">Asset Tag</label><input id="assetFilter" placeholder="Asset Tag"></div><div class="field"><label for="groupFilter">Gerätegruppe</label><select id="groupFilter"><option value="">Alle Gruppen</option></select></div></div>
         <div id="jamfCount" class="count"></div><div id="deviceList" class="device-list"><div class="empty">Jamf-Geräte nach dem Laden hier sichtbar.</div></div>
         <button type="button" class="btn delivery nav" id="addJamfLocations" disabled>Ausgewählte Geräte-Standorte zur Route</button>

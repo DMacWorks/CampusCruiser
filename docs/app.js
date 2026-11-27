@@ -19,7 +19,7 @@
     $('count').textContent=state.route.length;
     $('doneCount').textContent=state.route.filter(s=>s.done).length;
     if (!state.route.length) { $('list').innerHTML='<div class="empty">Noch keine Stopps. Wähle links eine Schule aus.</div>'; return; }
-    $('list').innerHTML=state.route.map((s,i)=>`<article class="stop ${s.done?'done':''}"><span class="num">${i+1}</span><div><div class="name">${esc(s.name)}</div><div class="address">${esc(s.address||'Keine Adresse hinterlegt')}</div><span class="tag ${s.type==='delivery'?'delivery':''}">${s.type==='pickup'?'Abholung':s.type==='jamf'?'Jamf-Geräte':'Lieferung'}${s.locationId?` · Location ID ${esc(s.locationId)}`:''}</span>${s.devices?.length?`<div class="device-meta">${s.devices.map(d=>esc(d.name||'Gerät')+' ('+esc(d.assetTag||'ohne Asset Tag')+')').join(', ')}</div>`:''}</div><div class="actions"><button type="button" class="icon" data-action="up" data-index="${i}" aria-label="Nach oben">↑</button><button type="button" class="icon" data-action="down" data-index="${i}" aria-label="Nach unten">↓</button><button type="button" class="icon check" data-action="done" data-index="${i}" aria-label="Erledigt umschalten">${s.done?'↶':'✓'}</button><button type="button" class="icon remove" data-action="remove" data-index="${i}" aria-label="Entfernen">×</button></div></article>`).join('');
+    $('list').innerHTML=state.route.map((s,i)=>`<article class="stop ${s.done?'done':''}"><span class="num">${i+1}</span><div><div class="name">${esc(s.name)}</div><div class="address">${esc(s.address||'Keine Adresse hinterlegt')}</div><span class="tag ${s.type==='delivery'?'delivery':''}">${s.type==='pickup'?'Abholung':s.type==='jamf'?'Jamf-Geräte':'Lieferung'}${s.locationId?` · Location ID ${esc(s.locationId)}`:''}</span>${s.devices?.length?`<div class="device-meta">${s.devices.map(d=>`${esc(d.name||'Gerät')} (${esc(d.assetTag||'ohne Asset Tag')})${d.incidents?.length?` · Incident(s): ${d.incidents.map(x=>esc(x.incidentReference||x.incidentId)).join(', ')}`:''}`).join('<br>')}</div>`:''}</div><div class="actions"><button type="button" class="icon" data-action="up" data-index="${i}" aria-label="Nach oben">↑</button><button type="button" class="icon" data-action="down" data-index="${i}" aria-label="Nach unten">↓</button><button type="button" class="icon check" data-action="done" data-index="${i}" aria-label="Erledigt umschalten">${s.done?'↶':'✓'}</button><button type="button" class="icon remove" data-index="${i}" data-action="remove" aria-label="Entfernen">×</button></div></article>`).join('');
   }
   function addSchool(type) {
     const value=$('school').value;
@@ -58,8 +58,8 @@
   function exportCsv() {
     if(!state.route.length){status('appStatus','Es gibt noch keine Stopps zum Exportieren.','error');return;}
     const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-    const rows=[['Reihenfolge','Status','Typ','Standort/Schule','Adresse','Location ID','Gerät','Asset Tag','Benutzer','ITaS']];
-    state.route.forEach((s,i)=>{const base=[i+1,s.done?'Erledigt':'Offen',s.type==='pickup'?'Abholung':s.type==='jamf'?'Geräte':'Lieferung',s.name,s.address,s.locationId||''];if(s.devices?.length)s.devices.forEach(d=>rows.push([...base,d.name,d.assetTag,d.owner,s.itas||'']));else rows.push([...base,'','','',s.itas||'']);});
+    const rows=[['Reihenfolge','Status','Typ','Standort/Schule','Adresse','Location ID','Gerät','Asset Tag','Benutzer','Incident-Referenzen','ITaS']];
+    state.route.forEach((s,i)=>{const base=[i+1,s.done?'Erledigt':'Offen',s.type==='pickup'?'Abholung':s.type==='jamf'?'Geräte':'Lieferung',s.name,s.address,s.locationId||''];if(s.devices?.length)s.devices.forEach(d=>rows.push([...base,d.name,d.assetTag,d.owner,(d.incidents||[]).map(x=>x.incidentReference||x.incidentId).join(', '),s.itas||'']));else rows.push([...base,'','','','',s.itas||'']);});
     const csv='\ufeff'+rows.map(row=>row.map(quote).join(';')).join('\r\n');
     try { const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='Schulroute_Neuss_'+new Date().toISOString().slice(0,10)+'.csv';a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);status('appStatus','CSV-Export gestartet. Falls Safari nachfragt, bestätige den Download.','ok'); }
     catch(e){status('appStatus','CSV konnte nicht erstellt werden: '+e.message,'error');}
@@ -129,6 +129,46 @@
     status('jamfStatus',`${added} Standort${added===1?'':'e'} zur Route hinzugefügt.${details?' '+details+'.':''}`,'ok');
     if(added)status('appStatus',`${added} Jamf-Standort${added===1?'':'e'} zur Route hinzugefügt.`,'ok');
   }
+  async function importIncidents() {
+    const file=$('incidentFile').files?.[0];
+    if(!file){status('jamfStatus','Bitte zuerst die Incident-JSON-Datei auswählen.','error');return;}
+    if(!state.allDevices.length||!state.locations.length){status('jamfStatus','Bitte zuerst mit dem App-Passwort Jamf-Geräte und Standorte laden.','error');return;}
+    try {
+      const payload=JSON.parse(await file.text());
+      const incidents=Array.isArray(payload)?payload:payload?.data;
+      if(!Array.isArray(incidents))throw new Error('In der Datei fehlt eine Incident-Liste im Feld „data“.');
+      const open=incidents.filter(x=>String(x.incidentStatus||'').toLowerCase()==='open');
+      const byLocation=new Map();let unmatched=0,missingLocation=0;
+      for(const incident of open){
+        const udid=String(incident.deviceUDID||'');
+        const device=state.allDevices.find(d=>String(d.id??d.UDID??d.udid??'')===udid);
+        if(!device){unmatched++;continue;}
+        const locationId=String(device.locationId??device.location?.id??'');
+        if(!locationId){missingLocation++;continue;}
+        const location=state.locations.find(x=>String(x.id)===locationId);
+        if(!location||!location.city||!location.postalCode){missingLocation++;continue;}
+        if(!byLocation.has(locationId))byLocation.set(locationId,{location,devices:new Map()});
+        const bucket=byLocation.get(locationId);
+        const deviceKey=String(device.id??udid);
+        if(!bucket.devices.has(deviceKey))bucket.devices.set(deviceKey,{name:device.name||incident.deviceName||'Gerät',assetTag:device.assetTag||'',owner:ownerName(device),incidents:[]});
+        const item=bucket.devices.get(deviceKey);
+        if(!item.incidents.some(x=>String(x.incidentId)===String(incident.incidentId)))item.incidents.push({incidentId:incident.incidentId,incidentReference:incident.incidentReference,typeName:incident.typeName,opened:incident.incidentDateOpened});
+      }
+      if(!open.length)throw new Error('Die Datei enthält keine offenen Incidents.');
+      let added=0;
+      for(const [locationId,bucket] of byLocation){
+        const loc=bucket.location,address=[loc.street,loc.streetNumber,[loc.postalCode,loc.city].filter(Boolean).join(' '),loc.country||'Deutschland'].filter(Boolean).join(', '),incoming=[...bucket.devices.values()];
+        const existing=state.route.find(s=>String(s.locationId??'')===locationId);
+        if(existing){
+          existing.devices=existing.devices||[];
+          for(const d of incoming){let current=existing.devices.find(x=>String(x.assetTag||x.name)===String(d.assetTag||d.name));if(!current){existing.devices.push(d);continue;}current.incidents=[...(current.incidents||[]),...d.incidents.filter(x=>!(current.incidents||[]).some(y=>String(y.incidentId)===String(x.incidentId)))];}
+        }else state.route.push({id:'incident-location-'+locationId,locationId,name:loc.name||`Standort ${locationId}`,address,latitude:loc.latitude,longitude:loc.longitude,type:'jamf',done:false,devices:incoming});
+        added++;
+      }
+      if(!added)throw new Error(`Keine Standorte konnten übernommen werden. ${unmatched} Gerät(e) nicht in der Jamf-Geräteliste, ${missingLocation} ohne vollständigen Standort.`);
+      persist();draw();status('jamfStatus',`${open.length} offene Incidents auf ${added} Standort(e) verteilt.${unmatched||missingLocation?` Nicht zugeordnet: ${unmatched} Gerät(e), ${missingLocation} Standort(e).`:''}`,'ok');status('appStatus',`${added} Incident-Standort(e) zur Route hinzugefügt.`,'ok');
+    } catch(e){status('jamfStatus',e.message||'Incident-Datei konnte nicht verarbeitet werden.','error');}
+  }
   function init() {
     schools.forEach((s,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=s.name+(s.itas?' (ITaS: '+s.itas+')':'');$('school').appendChild(o);});
     try{const saved=JSON.parse(localStorage.getItem(routeKey)||'[]');if(Array.isArray(saved))state.route=saved;}catch{}
@@ -139,7 +179,7 @@
     $('list').addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b)return;const i=Number(b.dataset.index);if(!Number.isInteger(i)||!state.route[i])return;const action=b.dataset.action;if(action==='up'&&i>0)[state.route[i-1],state.route[i]]=[state.route[i],state.route[i-1]];if(action==='down'&&i<state.route.length-1)[state.route[i+1],state.route[i]]=[state.route[i],state.route[i+1]];if(action==='done')state.route[i].done=!state.route[i].done;if(action==='remove')state.route.splice(i,1);persist();draw();});
     $('optimize').addEventListener('click',sortRoute);$('clear').addEventListener('click',()=>{if(!state.route.length){status('appStatus','Die Route ist bereits leer.','info');return;}state.route=[];persist();draw();status('appStatus','Route geleert.','ok');});
     $('mapsApple').addEventListener('click',()=>openMaps('apple'));$('mapsGoogle').addEventListener('click',()=>openMaps('google'));$('export').addEventListener('click',exportCsv);$('share').addEventListener('click',shareRoute);
-    $('loadJamf').addEventListener('click',loadJamf);$('ownerFilter').addEventListener('input',renderDevices);$('assetFilter').addEventListener('input',renderDevices);$('groupFilter').addEventListener('change',async()=>{const group=$('groupFilter').value;if(!group){state.devices=state.allDevices.slice();renderDevices();return;}status('jamfStatus','Geräte der ausgewählten Gruppe werden geladen …','info');try{const data=await jamfFetch('/api/jamf/devices?groups='+encodeURIComponent(group));state.devices=listOf(data);state.selected.clear();renderDevices();status('jamfStatus',`${state.devices.length} Geräte in dieser Gruppe geladen.`,'ok');}catch(e){status('jamfStatus',e.message,'error');}});$('addJamfLocations').addEventListener('click',addJamfLocations);
+    $('loadJamf').addEventListener('click',loadJamf);$('ownerFilter').addEventListener('input',renderDevices);$('assetFilter').addEventListener('input',renderDevices);$('groupFilter').addEventListener('change',async()=>{const group=$('groupFilter').value;if(!group){state.devices=state.allDevices.slice();renderDevices();return;}status('jamfStatus','Geräte der ausgewählten Gruppe werden geladen …','info');try{const data=await jamfFetch('/api/jamf/devices?groups='+encodeURIComponent(group));state.devices=listOf(data);state.selected.clear();renderDevices();status('jamfStatus',`${state.devices.length} Geräte in dieser Gruppe geladen.`,'ok');}catch(e){status('jamfStatus',e.message,'error');}});$('addJamfLocations').addEventListener('click',addJamfLocations);$('importIncidents').addEventListener('click',importIncidents);
     draw();
   }
   try { init(); } catch(e) { status('appStatus','Seitenstart fehlgeschlagen: '+e.message,'error'); }
