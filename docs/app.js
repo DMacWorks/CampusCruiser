@@ -108,6 +108,7 @@
       state.devices=listOf(devices);state.allDevices=state.devices.slice();state.groups=listOf(groups);state.locations=listOf(locations);state.selected.clear();
       $('groupFilter').innerHTML='<option value="">Alle Gruppen</option>'+state.groups.map(g=>`<option value="${esc(g.id)}">${esc(g.name||g.id)}</option>`).join('');
       renderDevices();status('jamfStatus',`${state.devices.length} Geräte, ${state.groups.length} Gruppen und ${state.locations.length} Standorte geladen.`,'ok');
+      if(state.pendingIncidents){const pending=state.pendingIncidents;state.pendingIncidents=null;processIncidents(pending);}
     } catch(e) { status('jamfStatus',e.message||'Jamf-Daten konnten nicht geladen werden.','error'); }
     finally {$('loadJamf').disabled=false;}
   }
@@ -132,42 +133,45 @@
   async function importIncidents() {
     const file=$('incidentFile').files?.[0];
     if(!file){status('jamfStatus','Bitte zuerst die Incident-JSON-Datei auswählen.','error');return;}
-    if(!state.allDevices.length||!state.locations.length){status('jamfStatus','Bitte zuerst mit dem App-Passwort Jamf-Geräte und Standorte laden.','error');return;}
     try {
       const payload=JSON.parse(await file.text());
-      const incidents=Array.isArray(payload)?payload:payload?.data;
-      if(!Array.isArray(incidents))throw new Error('In der Datei fehlt eine Incident-Liste im Feld „data“.');
-      const open=incidents.filter(x=>String(x.incidentStatus||'').toLowerCase()==='open');
-      const byLocation=new Map();let unmatched=0,missingLocation=0;
-      for(const incident of open){
-        const udid=String(incident.deviceUDID||'');
-        const device=state.allDevices.find(d=>String(d.id??d.UDID??d.udid??'')===udid);
-        if(!device){unmatched++;continue;}
-        const locationId=String(device.locationId??device.location?.id??'');
-        if(!locationId){missingLocation++;continue;}
-        const location=state.locations.find(x=>String(x.id)===locationId);
-        if(!location||!location.city||!location.postalCode){missingLocation++;continue;}
-        if(!byLocation.has(locationId))byLocation.set(locationId,{location,devices:new Map()});
-        const bucket=byLocation.get(locationId);
-        const deviceKey=String(device.id??udid);
-        if(!bucket.devices.has(deviceKey))bucket.devices.set(deviceKey,{name:device.name||incident.deviceName||'Gerät',assetTag:device.assetTag||'',owner:ownerName(device),incidents:[]});
-        const item=bucket.devices.get(deviceKey);
-        if(!item.incidents.some(x=>String(x.incidentId)===String(incident.incidentId)))item.incidents.push({incidentId:incident.incidentId,incidentReference:incident.incidentReference,typeName:incident.typeName,opened:incident.incidentDateOpened});
-      }
-      if(!open.length)throw new Error('Die Datei enthält keine offenen Incidents.');
-      let added=0;
-      for(const [locationId,bucket] of byLocation){
-        const loc=bucket.location,address=[loc.street,loc.streetNumber,[loc.postalCode,loc.city].filter(Boolean).join(' '),loc.country||'Deutschland'].filter(Boolean).join(', '),incoming=[...bucket.devices.values()];
-        const existing=state.route.find(s=>String(s.locationId??'')===locationId);
-        if(existing){
-          existing.devices=existing.devices||[];
-          for(const d of incoming){let current=existing.devices.find(x=>String(x.assetTag||x.name)===String(d.assetTag||d.name));if(!current){existing.devices.push(d);continue;}current.incidents=[...(current.incidents||[]),...d.incidents.filter(x=>!(current.incidents||[]).some(y=>String(y.incidentId)===String(x.incidentId)))];}
-        }else state.route.push({id:'incident-location-'+locationId,locationId,name:loc.name||`Standort ${locationId}`,address,latitude:loc.latitude,longitude:loc.longitude,type:'jamf',done:false,devices:incoming});
-        added++;
-      }
-      if(!added)throw new Error(`Keine Standorte konnten übernommen werden. ${unmatched} Gerät(e) nicht in der Jamf-Geräteliste, ${missingLocation} ohne vollständigen Standort.`);
-      persist();draw();status('jamfStatus',`${open.length} offene Incidents auf ${added} Standort(e) verteilt.${unmatched||missingLocation?` Nicht zugeordnet: ${unmatched} Gerät(e), ${missingLocation} Standort(e).`:''}`,'ok');status('appStatus',`${added} Incident-Standort(e) zur Route hinzugefügt.`,'ok');
+      processIncidents(payload);
     } catch(e){status('jamfStatus',e.message||'Incident-Datei konnte nicht verarbeitet werden.','error');}
+  }
+  function processIncidents(payload) {
+    if(!state.allDevices.length||!state.locations.length){state.pendingIncidents=payload;status('jamfStatus','Incidents empfangen. Gib das App-Passwort ein und klicke „Jamf-Daten laden“; danach werden sie zur Route hinzugefügt.','ok');return;}
+    const incidents=Array.isArray(payload)?payload:payload?.data;
+    if(!Array.isArray(incidents)){status('jamfStatus','In den Incident-Daten fehlt eine Liste im Feld „data“.','error');return;}
+    const open=incidents.filter(x=>String(x.incidentStatus||'').toLowerCase()==='open');
+    const byLocation=new Map();let unmatched=0,missingLocation=0;
+    for(const incident of open){
+      const udid=String(incident.deviceUDID||''),device=state.allDevices.find(d=>String(d.id??d.UDID??d.udid??'')===udid);
+      if(!device){unmatched++;continue;}
+      const locationId=String(device.locationId??device.location?.id??'');if(!locationId){missingLocation++;continue;}
+      const location=state.locations.find(x=>String(x.id)===locationId);if(!location||!location.city||!location.postalCode){missingLocation++;continue;}
+      if(!byLocation.has(locationId))byLocation.set(locationId,{location,devices:new Map()});
+      const bucket=byLocation.get(locationId),deviceKey=String(device.id??udid);
+      if(!bucket.devices.has(deviceKey))bucket.devices.set(deviceKey,{name:device.name||incident.deviceName||'Gerät',assetTag:device.assetTag||'',owner:ownerName(device),incidents:[]});
+      const item=bucket.devices.get(deviceKey);if(!item.incidents.some(x=>String(x.incidentId)===String(incident.incidentId)))item.incidents.push({incidentId:incident.incidentId,incidentReference:incident.incidentReference,typeName:incident.typeName,opened:incident.incidentDateOpened});
+    }
+    if(!open.length){status('jamfStatus','Die Incident-Daten enthalten keine offenen Incidents.','error');return;}
+    let added=0;
+    for(const [locationId,bucket] of byLocation){
+      const loc=bucket.location,address=[loc.street,loc.streetNumber,[loc.postalCode,loc.city].filter(Boolean).join(' '),loc.country||'Deutschland'].filter(Boolean).join(', '),incoming=[...bucket.devices.values()],existing=state.route.find(s=>String(s.locationId??'')===locationId);
+      if(existing){existing.devices=existing.devices||[];for(const d of incoming){const current=existing.devices.find(x=>String(x.assetTag||x.name)===String(d.assetTag||d.name));if(!current){existing.devices.push(d);continue;}current.incidents=[...(current.incidents||[]),...d.incidents.filter(x=>!(current.incidents||[]).some(y=>String(y.incidentId)===String(x.incidentId)))];}}
+      else state.route.push({id:'incident-location-'+locationId,locationId,name:loc.name||`Standort ${locationId}`,address,latitude:loc.latitude,longitude:loc.longitude,type:'jamf',done:false,devices:incoming});
+      added++;
+    }
+    if(!added){status('jamfStatus',`Keine Standorte zugeordnet: ${unmatched} Gerät(e) nicht in Jamf gefunden, ${missingLocation} ohne vollständige Standortadresse.`,'error');return;}
+    persist();draw();if(state.route.length>1)sortRoute();status('jamfStatus',`${open.length} offene Incidents auf ${added} Standort(e) verteilt und lokal näherungsweise sortiert.${unmatched||missingLocation?` Nicht zugeordnet: ${unmatched} Gerät(e), ${missingLocation} Standort(e).`:''}`,'ok');status('appStatus',`${added} Incident-Standort(e) zur Route hinzugefügt.`,'ok');
+  }
+  function setupIncidentHandoff() {
+    if(new URLSearchParams(location.search).get('importIncidents')!=='1'||!window.opener)return;
+    window.addEventListener('message',event=>{
+      if(!/\.jamfcloud\.com$/i.test(new URL(event.origin).hostname)||event.source!==window.opener||event.data?.type!=='CAMPUSCRUISER_INCIDENTS')return;
+      state.pendingIncidents=event.data.payload;processIncidents(event.data.payload);
+    });
+    window.opener.postMessage({type:'CAMPUSCRUISER_IMPORT_READY'},'*');
   }
   function init() {
     schools.forEach((s,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=s.name+(s.itas?' (ITaS: '+s.itas+')':'');$('school').appendChild(o);});
@@ -180,7 +184,7 @@
     $('optimize').addEventListener('click',sortRoute);$('clear').addEventListener('click',()=>{if(!state.route.length){status('appStatus','Die Route ist bereits leer.','info');return;}state.route=[];persist();draw();status('appStatus','Route geleert.','ok');});
     $('mapsApple').addEventListener('click',()=>openMaps('apple'));$('mapsGoogle').addEventListener('click',()=>openMaps('google'));$('export').addEventListener('click',exportCsv);$('share').addEventListener('click',shareRoute);
     $('loadJamf').addEventListener('click',loadJamf);$('ownerFilter').addEventListener('input',renderDevices);$('assetFilter').addEventListener('input',renderDevices);$('groupFilter').addEventListener('change',async()=>{const group=$('groupFilter').value;if(!group){state.devices=state.allDevices.slice();renderDevices();return;}status('jamfStatus','Geräte der ausgewählten Gruppe werden geladen …','info');try{const data=await jamfFetch('/api/jamf/devices?groups='+encodeURIComponent(group));state.devices=listOf(data);state.selected.clear();renderDevices();status('jamfStatus',`${state.devices.length} Geräte in dieser Gruppe geladen.`,'ok');}catch(e){status('jamfStatus',e.message,'error');}});$('addJamfLocations').addEventListener('click',addJamfLocations);$('importIncidents').addEventListener('click',importIncidents);
-    draw();
+    draw();setupIncidentHandoff();
   }
   try { init(); } catch(e) { status('appStatus','Seitenstart fehlgeschlagen: '+e.message,'error'); }
 })();
