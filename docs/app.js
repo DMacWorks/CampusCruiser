@@ -165,13 +165,12 @@
     try{
       const [codec,encoded]=handoff.split('.',2);
       if(!codec||!encoded)throw new Error('Die Incident-Übergabe ist unvollständig.');
-      const binary=atob(encoded.replace(/-/g,'+').replace(/_/g,'/'));
+      const base64=encoded.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-encoded.length%4)%4);
+      const binary=atob(base64);
       const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
-      let jsonText;
-      if(codec==='g')jsonText=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-      else if(codec==='j')jsonText=new TextDecoder().decode(bytes);
-      else throw new Error('Unbekanntes Format der Incident-Übergabe.');
-      const payload=JSON.parse(jsonText);
+      if(codec!=='j')throw new Error('Unbekanntes Format der Incident-Übergabe.');
+      const compact=JSON.parse(new TextDecoder().decode(bytes));
+      const payload=Array.isArray(compact.d)?{data:compact.d.map(([udid,id,reference])=>({deviceUDID:udid,incidentId:id,incidentReference:reference,incidentStatus:'open'}))}:compact;
       if(!Array.isArray(payload.data))throw new Error('Die übergebenen Incidents enthalten keine Datenliste.');
       state.pendingIncidents=payload;processIncidents(payload);
     }catch(e){status('jamfStatus','Incident-Übergabe fehlgeschlagen: '+(e.message||e),'error');}
