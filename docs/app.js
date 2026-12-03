@@ -131,14 +131,6 @@
     status('jamfStatus',`${added} Standort${added===1?'':'e'} zur Route hinzugefügt.${details?' '+details+'.':''}`,'ok');
     if(added)status('appStatus',`${added} Jamf-Standort${added===1?'':'e'} zur Route hinzugefügt.`,'ok');
   }
-  async function importIncidents() {
-    const file=$('incidentFile').files?.[0];
-    if(!file){status('jamfStatus','Bitte zuerst die Incident-JSON-Datei auswählen.','error');return;}
-    try {
-      const payload=JSON.parse(await file.text());
-      processIncidents(payload);
-    } catch(e){status('jamfStatus',e.message||'Incident-Datei konnte nicht verarbeitet werden.','error');}
-  }
   function processIncidents(payload) {
     if(!state.allDevices.length||!state.locations.length){state.pendingIncidents=payload;status('jamfStatus','Incidents empfangen. Gib das App-Passwort ein und klicke „Jamf-Daten laden“; danach werden sie zur Route hinzugefügt.','ok');return;}
     const incidents=Array.isArray(payload)?payload:payload?.data;
@@ -186,7 +178,7 @@
     $('list').addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b)return;const i=Number(b.dataset.index);if(!Number.isInteger(i)||!state.route[i])return;const action=b.dataset.action;if(action==='up'&&i>0)[state.route[i-1],state.route[i]]=[state.route[i],state.route[i-1]];if(action==='down'&&i<state.route.length-1)[state.route[i+1],state.route[i]]=[state.route[i],state.route[i+1]];if(action==='done')state.route[i].done=!state.route[i].done;if(action==='remove')state.route.splice(i,1);persist();draw();});
     $('optimize').addEventListener('click',sortRoute);$('clear').addEventListener('click',()=>{if(!state.route.length){status('appStatus','Die Route ist bereits leer.','info');return;}state.route=[];persist();draw();status('appStatus','Route geleert.','ok');});
     $('mapsApple').addEventListener('click',()=>openMaps('apple'));$('mapsGoogle').addEventListener('click',()=>openMaps('google'));$('export').addEventListener('click',exportCsv);$('share').addEventListener('click',shareRoute);
-    $('loadJamf').addEventListener('click',loadJamf);$('ownerFilter').addEventListener('input',renderDevices);$('assetFilter').addEventListener('input',renderDevices);$('groupFilter').addEventListener('change',async()=>{const group=$('groupFilter').value;$('ownerFilter').value='';$('assetFilter').value='';if(!group){state.devices=state.allDevices.slice();state.devicesAlreadyGroupFiltered=false;renderDevices();return;}status('jamfStatus','Geräte der ausgewählten Gruppe werden geladen …','info');try{const data=await jamfFetch('/api/jamf/devices?groups='+encodeURIComponent(group));state.devices=listOf(data);state.devicesAlreadyGroupFiltered=true;state.selected.clear();renderDevices();status('jamfStatus',`${state.devices.length} Geräte in dieser Gruppe geladen.`,'ok');}catch(e){state.devices=[];state.devicesAlreadyGroupFiltered=false;renderDevices();status('jamfStatus',e.message,'error');}});$('addJamfLocations').addEventListener('click',addJamfLocations);$('importIncidents').addEventListener('click',importIncidents);
+    $('loadJamf').addEventListener('click',loadJamf);$('ownerFilter').addEventListener('input',renderDevices);$('assetFilter').addEventListener('input',renderDevices);$('groupFilter').addEventListener('change',async()=>{const group=$('groupFilter').value;$('ownerFilter').value='';$('assetFilter').value='';if(!group){state.devices=state.allDevices.slice();state.devicesAlreadyGroupFiltered=false;renderDevices();return;}status('jamfStatus','Geräte der ausgewählten Gruppe werden geladen …','info');try{const data=await jamfFetch('/api/jamf/devices?groups='+encodeURIComponent(group));state.devices=listOf(data);state.devicesAlreadyGroupFiltered=true;state.selected.clear();renderDevices();status('jamfStatus',`${state.devices.length} Geräte in dieser Gruppe geladen.`,'ok');}catch(e){state.devices=[];state.devicesAlreadyGroupFiltered=false;renderDevices();status('jamfStatus',e.message,'error');}});$('addJamfLocations').addEventListener('click',addJamfLocations);
     draw();setupIncidentHandoff();
   }
   try { init(); } catch(e) { status('appStatus','Seitenstart fehlgeschlagen: '+e.message,'error'); }
