@@ -20,7 +20,17 @@
   document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => show(b.dataset.open)));
   $('back').addEventListener('click', () => { say(''); show('home'); });
 
-  $('schoolSel').innerHTML = CC.schools.map((s, i) => `<option value="${i}">${esc(s.name)}</option>`).join('');
+  const kommunen = [...new Set(CC.schools.map(s => s.kommune))];
+  $('kommuneSel').innerHTML = kommunen.map(k => `<option value="${esc(k)}">${esc(k)} (${CC.schools.filter(s => s.kommune === k).length})</option>`).join('');
+  function fillSchools() {
+    const k = $('kommuneSel').value;
+    $('schoolSel').innerHTML = CC.schools.map((s, i) => [s, i]).filter(([s]) => s.kommune === k)
+      .sort((a, b) => a[0].label.localeCompare(b[0].label, 'de')).map(([s, i]) => `<option value="${i}">${esc(s.label)}</option>`).join('');
+  }
+  $('kommuneSel').addEventListener('change', fillSchools);
+  try { const last = localStorage.getItem('cc-kommune'); if (last && kommunen.includes(last)) $('kommuneSel').value = last; } catch {}
+  $('kommuneSel').addEventListener('change', () => { try { localStorage.setItem('cc-kommune', $('kommuneSel').value); } catch {} });
+  fillSchools();
   const addSchool = t => { const r = CC.addSchool(Number($('schoolSel').value), t); say(r.message, r.ok ? 'ok' : 'error'); if (r.ok) show('home'); };
   $('addPickup').addEventListener('click', () => addSchool('pickup'));
   $('addDelivery').addEventListener('click', () => addSchool('delivery'));
