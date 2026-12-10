@@ -14,6 +14,7 @@
     $('home').hidden = v !== 'home'; $('panel').hidden = v === 'home';
     $('bar').hidden = v !== 'home';
     for (const [k, id] of [['school', 'pSchool'], ['asset', 'pAsset'], ['incidents', 'pInc']]) $(id).hidden = v !== k;
+    if (v === 'school') { sui.q = ''; $('schoolQ').value = ''; sui.open = null; renderSchools(); }
     if (v !== 'home') { say(''); $('ptitle').textContent = TITLES[v]; if (v === 'asset') { asset.render(); asset.focus(); } if (v === 'incidents') inc.render(); }
     try { window.scrollTo(0, 0); } catch {}
   }
@@ -21,19 +22,22 @@
   $('back').addEventListener('click', () => { say(''); show('home'); });
 
   const kommunen = [...new Set(CC.schools.map(s => s.kommune))];
-  $('kommuneSel').innerHTML = kommunen.map(k => `<option value="${esc(k)}">${esc(k)} (${CC.schools.filter(s => s.kommune === k).length})</option>`).join('');
-  function fillSchools() {
-    const k = $('kommuneSel').value;
-    $('schoolSel').innerHTML = CC.schools.map((s, i) => [s, i]).filter(([s]) => s.kommune === k)
-      .sort((a, b) => a[0].label.localeCompare(b[0].label, 'de')).map(([s, i]) => `<option value="${i}">${esc(s.label)}</option>`).join('');
+  const sui = { k: '', q: '', open: null };
+  try { const l = localStorage.getItem('cc-kommune'); if (l && kommunen.includes(l)) sui.k = l; } catch {}
+  function renderSchools() {
+    const all = CC.findSchools(sui.q).filter(s => !sui.k || s.kommune === sui.k).sort((a, b) => a.label.localeCompare(b.label, 'de'));
+    const cnt = k => CC.schools.filter(s => !k || s.kommune === k).length;
+    $('chips').innerHTML = ['', ...kommunen].map(k => `<button type="button" class="chip" data-k="${esc(k)}" aria-pressed="${sui.k === k}">${k ? esc(k) : 'Alle'}<small>${cnt(k)}</small></button>`).join('');
+    $('slist').innerHTML = all.length ? all.map(s => `<div class="srow"><button type="button" class="smain" data-i="${s.index}" aria-expanded="${sui.open === s.index}"><span class="txt">${sui.k ? '' : `<span class="k">${esc(s.kommune)}</span>`}<span class="nm">${esc(s.label)}</span><span class="ad">${esc(s.address)}</span></span><span aria-hidden="true">${sui.open === s.index ? '▾' : '›'}</span></button>${sui.open === s.index ? `<div class="schoice"><button type="button" class="cc-btn cc-primary" data-add="pickup" data-i="${s.index}">Abholung</button><button type="button" class="cc-btn" data-add="delivery" data-i="${s.index}">Lieferung</button></div>` : ''}</div>`).join('') : '<p class="sempty">Keine Schule gefunden.</p>';
   }
-  $('kommuneSel').addEventListener('change', fillSchools);
-  try { const last = localStorage.getItem('cc-kommune'); if (last && kommunen.includes(last)) $('kommuneSel').value = last; } catch {}
-  $('kommuneSel').addEventListener('change', () => { try { localStorage.setItem('cc-kommune', $('kommuneSel').value); } catch {} });
-  fillSchools();
-  const addSchool = t => { const r = CC.addSchool(Number($('schoolSel').value), t); say(r.message, r.ok ? 'ok' : 'error'); if (r.ok) show('home'); };
-  $('addPickup').addEventListener('click', () => addSchool('pickup'));
-  $('addDelivery').addEventListener('click', () => addSchool('delivery'));
+  $('chips').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; sui.k = b.dataset.k; sui.open = null; try { localStorage.setItem('cc-kommune', sui.k); } catch {} renderSchools(); });
+  $('schoolQ').addEventListener('input', () => { sui.q = $('schoolQ').value; sui.open = null; renderSchools(); });
+  $('slist').addEventListener('click', e => {
+    const m = e.target.closest('.smain'); if (m) { const i = Number(m.dataset.i); sui.open = sui.open === i ? null : i; renderSchools(); return; }
+    const a = e.target.closest('[data-add]'); if (!a) return;
+    const r = CC.addSchool(Number(a.dataset.i), a.dataset.add); say(r.message, r.ok ? 'ok' : 'error'); if (r.ok) { sui.open = null; show('home'); }
+  });
+  renderSchools();
 
   const startLabel = () => { const o = CC.START_OPTIONS.find(x => x[0] === CC.state.prefs.start); return CC.state.prefs.start === 'custom' ? (CC.state.prefs.custom || 'Eigene Adresse') : (o ? o[1] : 'Aktueller Standort'); };
   function render() {
@@ -44,8 +48,13 @@
     $('tools').hidden = !n;
     document.querySelectorAll('.maps button').forEach(b => b.disabled = !n);
     $('startLbl').textContent = startLabel();
-    const se = $('startEdit'); se.hidden = !ui.startOpen;
-    if (ui.startOpen) se.innerHTML = `<select id="startSel" aria-label="Startpunkt">${CC.START_OPTIONS.map(o => `<option value="${esc(o[0])}" ${CC.state.prefs.start === o[0] ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>${CC.state.prefs.start === 'custom' ? `<input class="cc-input" id="startCustom" placeholder="Straße, PLZ, Ort" value="${esc(CC.state.prefs.custom)}">` : ''}`;
+    const se = $('startEdit'); se.hidden = !ui.startOpen; $('startBtn').setAttribute('aria-expanded', String(ui.startOpen));
+    $('startBtn').textContent = ui.startOpen ? 'Fertig' : 'Ändern';
+    if (ui.startOpen) {
+      const cur = CC.state.prefs.start, sub = { current: 'Per GPS vom Gerät', custom: 'Straße, PLZ, Ort eingeben' };
+      se.innerHTML = CC.START_OPTIONS.map(o => `<button type="button" class="sopt" role="radio" aria-checked="${cur === o[0]}" data-start="${esc(o[0])}"><span class="radio"></span><span><b>${esc(o[1])}</b>${sub[o[0]] ? `<small>${sub[o[0]]}</small>` : ''}</span></button>`).join('')
+        + (cur === 'custom' ? `<input class="cc-input" id="startCustom" placeholder="Straße Nr., PLZ Ort" value="${esc(CC.state.prefs.custom)}" style="min-height:50px" autocomplete="street-address">` : '');
+    }
     const lg = $('legs'); lg.hidden = !ui.legs;
     if (ui.legs) lg.innerHTML = ui.legs.map((l, i) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">Etappe ${i + 1}/${ui.legs.length}: Stopp ${l.from}–${l.to} ↗</a>`).join('');
   }
@@ -69,10 +78,12 @@
   }
   $('home').addEventListener('click', act); $('bar').addEventListener('click', act);
   $('startBtn').addEventListener('click', () => { ui.startOpen = !ui.startOpen; render(); });
-  $('startEdit').addEventListener('change', e => {
-    if (e.target.id === 'startSel') CC.setStart(e.target.value);
-    if (e.target.id === 'startCustom') CC.setStart('custom', e.target.value);
+  $('startEdit').addEventListener('click', e => {
+    const b = e.target.closest('[data-start]'); if (!b) return;
+    const v = b.dataset.start; CC.setStart(v);
+    if (v !== 'custom') { ui.startOpen = false; render(); } else { const f = $('startCustom'); if (f) f.focus(); }
   });
+  $('startEdit').addEventListener('change', e => { if (e.target.id === 'startCustom') CC.setStart('custom', e.target.value); });
   CC.on(() => { ui.legs = null; render(); });
 
   render();

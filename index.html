@@ -19,12 +19,12 @@
     h1{margin:20px 0 0;font-size:30px;line-height:1.1;letter-spacing:-.02em}
     .sub{margin:22px 0 0;font-size:17px;font-weight:600}
     .msg{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--cc-surface2);font-size:14px}.msg.ok{color:var(--cc-ok)}.msg.error{color:var(--cc-err)}
-    .cards{display:grid;gap:12px;margin-top:18px}
+    .cards{display:grid;gap:12px;margin-top:22px}
     .opt{display:flex;align-items:center;gap:14px;width:100%;min-height:88px;padding:16px;text-align:left;background:var(--cc-surface);border:1px solid var(--cc-border);border-radius:16px;color:var(--cc-text)}
     .ico{flex:none;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:#E3ECFB}.ico.g{background:#DDF3EE}
     .opt .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.opt b{font-size:17px;font-weight:600}.opt small{font-size:13.5px;color:var(--cc-muted)}
     .badge{align-self:flex-start;margin-top:3px;padding:2px 8px;border-radius:20px;background:var(--cc-surface2);color:#3F4D5E;font-size:12px;font-weight:600}.badge.g{background:#DDF3EE;color:#065F57}
-    h2{margin:24px 0 8px;font-size:17px}
+    h2{margin:26px 0 8px;font-size:17px}
     .list{background:var(--cc-surface);border:1px solid var(--cc-border);border-radius:16px}
     .stop{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:11px 14px;border-bottom:1px solid #E6EBF2}.stop:last-child{border-bottom:0}
     .stop.done{opacity:.55}.stop.done .nm{text-decoration:line-through}
@@ -47,6 +47,13 @@
     .legs{display:grid;gap:8px;margin-bottom:10px}.legs a{display:block;text-align:center;padding:12px;border-radius:12px;background:#E3ECFB;color:#1A4FB4;font-weight:700;text-decoration:none}
     .back{background:none;border:0;color:var(--cc-link);font-size:16px;min-height:44px;padding:0;margin-top:6px}
     .panel{background:var(--cc-surface);border:1px solid var(--cc-border);border-radius:16px;padding:16px;margin-top:8px}
+    .chips{display:flex;flex-wrap:wrap;gap:8px}.chip{min-height:40px;padding:0 14px;border:1.5px solid var(--cc-border);border-radius:20px;background:#fff;color:var(--cc-text);font-size:14.5px;font-weight:600}.chip small{color:var(--cc-muted);font-weight:600;margin-left:4px}.chip[aria-pressed="true"]{background:var(--cc-accent);border-color:var(--cc-accent);color:#fff}.chip[aria-pressed="true"] small{color:#CFEDE8}
+    .slist{margin-top:10px;border:1px solid var(--cc-border);border-radius:14px;overflow:hidden;max-height:52vh;overflow-y:auto;background:#fff}.srow{border-bottom:1px solid #E6EBF2}.srow:last-child{border-bottom:0}
+    .smain{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:8px 14px;background:none;border:0;text-align:left;color:var(--cc-text)}.smain .txt{flex:1;min-width:0}.smain .k{display:block;font-size:11.5px;font-weight:700;color:var(--cc-accent);text-transform:uppercase;letter-spacing:.05em}
+    .schoice{display:flex;gap:8px;padding:0 14px 12px}.schoice .cc-btn{flex:1}.sempty{margin:0;padding:18px;text-align:center;color:var(--cc-muted)}
+    .sopts{display:grid;gap:8px}.sopt{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 12px;text-align:left;background:#fff;border:1.5px solid var(--cc-border);border-radius:14px;color:var(--cc-text)}.sopt[aria-checked="true"]{border-color:var(--cc-accent);background:#F0FAF8}
+    .radio{flex:none;width:24px;height:24px;border-radius:12px;border:2px solid #9AA9BA;display:grid;place-items:center}.sopt[aria-checked="true"] .radio{border-color:var(--cc-accent);background:var(--cc-accent)}.sopt[aria-checked="true"] .radio::after{content:"";width:8px;height:8px;border-radius:4px;background:#fff}
+    .sopt b{display:block;font-size:15.5px}.sopt small{display:block;font-size:12.5px;color:var(--cc-muted)}
     .panel select+label{margin-top:12px}.panel select{width:100%;min-height:48px;padding:0 12px;background:var(--cc-surface2);border:1.5px solid var(--cc-border);border-radius:12px;color:var(--cc-text);font:inherit}
     .choice{display:flex;gap:8px;margin-top:12px}.choice .cc-btn{flex:1}
     [hidden]{display:none!important}
@@ -62,7 +69,6 @@
   <p class="msg" id="msg" role="status" aria-live="polite" hidden></p>
 
   <div id="home">
-    <p class="sub">Wie möchtest du deine Route zusammenstellen?</p>
     <div class="cards">
       <button type="button" class="opt" data-open="school"><span class="ico g"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#087A70" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg></span><span class="t"><b>Schule wählen</b><small>Aus der Liste aller Schulen</small><span class="badge g">Ohne Anmeldung</span></span><span aria-hidden="true">›</span></button>
       <button type="button" class="opt" data-open="asset"><span class="ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1F5FD6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg></span><span class="t"><b>Asset Tag eingeben</b><small>Geräte im ganzen Bestand finden</small><span class="badge">🔒 Anmeldung nötig</span></span><span aria-hidden="true">›</span></button>
@@ -77,9 +83,9 @@
     <button type="button" class="back" id="back">← Zurück</button>
     <h1 id="ptitle" style="font-size:24px;margin-top:4px"></h1>
     <div class="panel" id="pSchool" hidden>
-      <label class="cc-label" for="kommuneSel">Kommune</label><select id="kommuneSel"></select>
-      <label class="cc-label" for="schoolSel" style="margin-top:12px;display:block">Schule</label><select id="schoolSel"></select>
-      <div class="choice"><button type="button" class="cc-btn cc-primary" id="addPickup">Abholung</button><button type="button" class="cc-btn" id="addDelivery">Lieferung</button></div>
+      <div class="chips" id="chips" role="group" aria-label="Kommune"></div>
+      <input class="cc-input" id="schoolQ" type="search" placeholder="Schule suchen …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Schule suchen" style="margin-top:12px;min-height:50px">
+      <div class="slist" id="slist"></div>
     </div>
     <div class="panel" id="pAsset" hidden><div id="assetBox"></div></div>
     <div class="panel" id="pInc" hidden><div id="incBox"></div></div>
@@ -89,7 +95,7 @@
 <div class="bar" id="bar"><div class="barin">
   <div id="legs" class="legs" hidden></div>
   <div class="startline"><span class="sico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#087A70" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h12l-2.500 4L17 12H5"/></svg></span><span class="stxt"><small>Startpunkt</small><b id="startLbl"></b></span><button type="button" id="startBtn" aria-expanded="false">Ändern</button></div>
-  <div class="startedit" id="startEdit" hidden></div>
+  <div class="startedit sopts" id="startEdit" role="radiogroup" aria-label="Startpunkt" hidden></div>
   <div class="maps"><button type="button" class="m-a" data-act="apple">Apple Karten</button><button type="button" class="m-g" data-act="google">Google Maps</button></div>
 </div></div>
 </body>
