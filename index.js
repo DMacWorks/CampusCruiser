@@ -68,9 +68,9 @@
       const selected = sui.selected.has(s.index);
       const tel = `<svg class="choice-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.2-1.3a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.8 2.1z"/></svg>`;
       const mailIcon = '<svg class="choice-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>';
-      const hours = (s.hours || 'Sekretariatszeiten bitte telefonisch abfragen').replace(/\s*\(Angabe 2025\/26\)/g, '');
+      const hours = s.hours || 'bitte telefonisch abfragen';
       const closed = schoolIsClosed(s.index);
-      return `<div class="srow ${selected ? 'is-selected' : ''}"><button type="button" class="smain" data-select="${s.index}" aria-pressed="${selected}"><span class="select-mark" aria-hidden="true">${selected ? '✓' : ''}</span><span class="txt">${sui.k ? '' : `<span class="k">${esc(s.kommune)}</span>`}<span class="nm">${esc(s.label)}</span><span class="location-hours"><span class="ad">${esc(s.address)}</span><span class="hours ${closed === true ? 'is-closed' : ''}" data-school-hours="${s.index}" title="${closed === true ? 'Die angegebenen Öffnungszeiten sind überschritten.' : ''}">${esc(hours)}</span></span></span></button><div class="schoice">${email ? `<a class="cc-btn email-btn" href="mailto:${esc(email)}" aria-label="E-Mail an ${esc(s.label)}"><span>${mailIcon}</span>E-Mail</a>` : `<button type="button" class="cc-btn email-btn" disabled title="Für diese Schule ist keine E-Mail-Adresse hinterlegt">${mailIcon}E-Mail</button>`}${phone ? `<a class="cc-btn call-btn" href="tel:${esc(phone)}" aria-label="Anrufen bei ${esc(s.label)}"><span>${tel}</span>Anrufen</a>` : `<button type="button" class="cc-btn call-btn" disabled title="Für diese Schule ist noch keine Telefonnummer hinterlegt">${tel}Anrufen</button>`}</div></div>`;
+      return `<div class="srow ${selected ? 'is-selected' : ''}"><button type="button" class="smain" data-select="${s.index}" aria-pressed="${selected}"><span class="select-mark" aria-hidden="true">${selected ? '✓' : ''}</span><span class="txt">${sui.k ? '' : `<span class="k">${esc(s.kommune)}</span>`}<span class="nm">${esc(s.label)}</span><span class="ad">${esc(s.address)}</span><span class="hours" data-school-hours="${s.index}" title="${closed === true ? 'Die angegebenen Öffnungszeiten sind überschritten.' : ''}"><b>Sekretariat:</b> ${esc(hours)} <svg class="hours-alert" data-hours-alert aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${closed === true ? '' : 'hidden'}><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></span></span></button><div class="schoice">${email ? `<a class="cc-btn email-btn" href="mailto:${esc(email)}" aria-label="E-Mail an ${esc(s.label)}"><span>${mailIcon}</span>E-Mail</a>` : `<button type="button" class="cc-btn email-btn" disabled title="Für diese Schule ist keine E-Mail-Adresse hinterlegt">${mailIcon}E-Mail</button>`}${phone ? `<a class="cc-btn call-btn" href="tel:${esc(phone)}" aria-label="Anrufen bei ${esc(s.label)}"><span>${tel}</span>Anrufen</a>` : `<button type="button" class="cc-btn call-btn" disabled title="Für diese Schule ist noch keine Telefonnummer hinterlegt">${tel}Anrufen</button>`}</div></div>`;
     }).join('') : '<p class="sempty">Keine Schule gefunden.</p>';
     const n = sui.selected.size;
     $('schoolSelection').hidden = !n;
@@ -82,7 +82,8 @@
   window.setInterval(() => {
     document.querySelectorAll('[data-school-hours]').forEach(el => {
       const closed = schoolIsClosed(el.dataset.schoolHours);
-      el.classList.toggle('is-closed', closed === true);
+      const alert = el.querySelector('[data-hours-alert]');
+      if (alert) alert.hidden = closed !== true;
       el.title = closed === true ? 'Die angegebenen Öffnungszeiten sind überschritten.' : '';
     });
   }, 60000);
