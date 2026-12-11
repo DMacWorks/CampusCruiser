@@ -224,22 +224,25 @@
   function mapsUrl(kind) { return mapsLegs(kind)[0].url; }
 
   /* ---------- Export ---------- */
-  function exportCsv() {
+  function exportPdf() {
     if (!state.route.length) return res(false, 'Es gibt noch keine Stopps zum Exportieren.');
-    const quote = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const rows = [['Reihenfolge', 'Status', 'Typ', 'Standort/Schule', 'Adresse', 'Location ID', 'Gerät', 'Asset Tag', 'Benutzer', 'Incident-Referenzen', 'ITaS']];
-    state.route.forEach((s, i) => {
-      const base = [i + 1, s.done ? 'Erledigt' : 'Offen', typeLabel(s.type), s.name, s.address, s.locationId || ''];
-      if (s.devices && s.devices.length) s.devices.forEach(d => rows.push([...base, d.name, d.assetTag, d.owner, (d.incidents || []).map(x => x.incidentReference || x.incidentId).join(', '), s.itas || '']));
-      else rows.push([...base, '', '', '', '', s.itas || '']);
-    });
-    const csv = '﻿' + rows.map(r => r.map(quote).join(';')).join('\r\n');
+    const w = window.open('', '_blank');
+    if (!w) return res(false, 'Der Druckdialog wurde blockiert. Erlaube Pop-ups für die Seite und versuche es erneut.');
+    const rows = state.route.map((s, i) => {
+      const devices = (s.devices || []).map(d => {
+        const incidents = (d.incidents || []).map(x => x.incidentReference || x.incidentId).filter(Boolean).join(', ');
+        return `${esc(d.name || 'Gerät')}${d.assetTag ? ` · ${esc(d.assetTag)}` : ''}${incidents ? ` · Tickets: ${esc(incidents)}` : ''}`;
+      }).join('<br>');
+      return `<tr><td>${i + 1}</td><td>${esc(s.done ? 'Erledigt' : 'Offen')}</td><td>${esc(s.name || '')}</td><td>${esc(s.address || '')}</td><td>${devices || '—'}</td></tr>`;
+    }).join('');
+    const date = new Date().toLocaleDateString('de-DE');
+    const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Campus Cruiser – Route</title><style>
+      @page{size:auto;margin:16mm}*{box-sizing:border-box}body{margin:0;color:#142332;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}h1{margin:0 0 4px;font-size:24px}p{margin:0 0 18px;color:#526273}table{width:100%;border-collapse:collapse}th,td{padding:9px 8px;border:1px solid #d5dee8;text-align:left;vertical-align:top}th{background:#edf2f7;font-size:12px}tr:nth-child(even) td{background:#f8fafc}.foot{margin-top:16px;font-size:11px;color:#627181}@media screen{body{max-width:900px;margin:32px auto;padding:24px}}@media print{button{display:none}}
+      </style></head><body><button onclick="window.print()">Als PDF sichern / drucken</button><h1>Campus Cruiser – Route</h1><p>${date} · ${state.route.length} ${state.route.length === 1 ? 'Stopp' : 'Stopps'}</p><table><thead><tr><th>Nr.</th><th>Status</th><th>Schule / Standort</th><th>Adresse</th><th>Geräte / Tickets</th></tr></thead><tbody>${rows}</tbody></table><div class="foot">Erstellt mit Campus Cruiser</div><script>window.addEventListener('load',()=>setTimeout(()=>window.print(),300));</script></body></html>`;
     try {
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' }), url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = url; a.download = 'Schulroute_Neuss_' + new Date().toISOString().slice(0, 10) + '.csv'; a.style.display = 'none';
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
-      return res(true, 'CSV-Export gestartet. Falls Safari nachfragt, bestätige den Download.');
-    } catch (e) { return res(false, 'CSV konnte nicht erstellt werden: ' + e.message); }
+      w.document.open(); w.document.write(html); w.document.close();
+      return res(true, 'Druckansicht geöffnet. Wähle dort „Als PDF sichern“ (iPhone) oder „Als PDF speichern“ (Android).');
+    } catch (e) { try { w.close(); } catch {} return res(false, 'Die PDF-Druckansicht konnte nicht geöffnet werden: ' + (e.message || e)); }
   }
   async function shareRoute() {
     if (!state.route.length) return res(false, 'Es gibt noch keine Route zum Teilen.');
@@ -395,7 +398,7 @@
   window.CC = {
     state, schools, START_OPTIONS, on, esc, typeLabel, startAddress, setStart,
     findSchools, addSchool, removeStop, moveStop, toggleDone, moveToFront, clearRoute, sortRoute,
-    mapsLegs, singleUrl, mapsUrl, exportCsv, shareRoute,
+    mapsLegs, singleUrl, mapsUrl, exportPdf, shareRoute,
     login, logout, isAuthed: () => state.authed, searchAssets, addDevices, deviceId, ownerName, locationOf,
     importIncidents, importPending, setPending, pendingCount, readHandoff
   };

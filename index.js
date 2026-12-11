@@ -90,7 +90,7 @@
     if (a === 'up') CC.moveStop(i, -1); else if (a === 'down') CC.moveStop(i, 1);
     else if (a === 'done') CC.toggleDone(i); else if (a === 'rm') CC.removeStop(i);
     else if (a === 'sort') { const r = CC.sortRoute(); say(r.message, r.ok ? 'ok' : 'error'); }
-    else if (a === 'csv') { const r = CC.exportCsv(); say(r.message, r.ok ? 'ok' : 'error'); }
+    else if (a === 'pdf') { const r = CC.exportPdf(); say(r.message, r.ok ? 'ok' : 'error'); }
     else if (a === 'share') { const r = await CC.shareRoute(); say(r.message, r.ok ? 'ok' : 'error'); }
     else if (a === 'clear') { CC.clearRoute(); say('Route geleert.', 'ok'); }
     else if (a === 'apple' || a === 'google') openMaps(a);

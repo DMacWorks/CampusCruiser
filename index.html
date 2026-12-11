@@ -47,7 +47,7 @@
     .legs{display:grid;gap:8px;margin-bottom:10px}.legs a{display:block;text-align:center;padding:12px;border-radius:12px;background:#E3ECFB;color:#1A4FB4;font-weight:700;text-decoration:none}
     .back{background:none;border:0;color:var(--cc-link);font-size:16px;min-height:44px;padding:0;margin-top:6px}
     .panel{background:var(--cc-surface);border:1px solid var(--cc-border);border-radius:16px;padding:16px;margin-top:8px}
-    .chips{display:flex;flex-wrap:wrap;gap:8px}.chip{min-height:40px;padding:0 14px;border:1.5px solid var(--cc-border);border-radius:20px;background:#fff;color:var(--cc-text);font-size:14.5px;font-weight:600}.chip small{color:var(--cc-muted);font-weight:600;margin-left:4px}.chip[aria-pressed="true"]{background:var(--cc-accent);border-color:var(--cc-accent);color:#fff}.chip[aria-pressed="true"] small{color:#CFEDE8}
+    .chips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;width:100%}.chip{min-width:0;min-height:40px;padding:0 3px;border:1.5px solid var(--cc-border);border-radius:20px;background:#fff;color:var(--cc-text);font-size:14px;font-weight:600;white-space:nowrap}.chip[aria-pressed="true"]{background:var(--cc-accent);border-color:var(--cc-accent);color:#fff}
     .slist{margin-top:10px;border:1px solid var(--cc-border);border-radius:14px;overflow:hidden;max-height:52vh;overflow-y:auto;background:#fff}.srow{border-bottom:1px solid #E6EBF2}.srow:last-child{border-bottom:0}.srow.is-selected{background:#F0FAF8}.cc-primary.is-added{background:#E0F2EE;color:#065F57;border-color:#A9D7D0}
     .smain{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:8px 14px;background:none;border:0;text-align:left;color:var(--cc-text)}.smain .txt{flex:1;min-width:0}.smain .k{display:block;font-size:11.5px;font-weight:700;color:var(--cc-accent);text-transform:uppercase;letter-spacing:.05em}
     .schoice{display:flex;gap:8px;padding:0 14px 12px}.schoice .cc-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;text-decoration:none}.choice-icon{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}.call-btn:disabled{opacity:.55;cursor:not-allowed}.school-selection{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px;border:1px solid #B7DDD7;border-radius:12px;background:#F0FAF8}.school-selection span{flex:1;font-size:14px;font-weight:600;color:#065F57}.school-selection button{flex:none;min-height:42px;padding:0 14px}.sempty{margin:0;padding:18px;text-align:center;color:var(--cc-muted)}
@@ -61,7 +61,7 @@
   <script src="config.js"></script>
   <script defer src="core.js?v=20261209"></script>
   <script defer src="flows.js?v=20261209"></script>
-  <script defer src="index.js?v=20261212"></script>
+  <script defer src="index.js?v=20261213"></script>
 </head>
 <body>
 <div class="app">
@@ -76,7 +76,7 @@
     </div>
     <h2>Deine Route <span id="cnt" style="font-weight:400;font-size:13px;color:var(--cc-muted);float:right"></span></h2>
     <div class="list" id="routeList"></div>
-    <div class="tools" id="tools" hidden><button type="button" data-act="sort">Sortieren</button><button type="button" data-act="csv">CSV</button><button type="button" data-act="share">Teilen</button><button type="button" data-act="clear">Leeren</button></div>
+    <div class="tools" id="tools" hidden><button type="button" data-act="sort">Optimieren</button><button type="button" data-act="pdf">PDF erstellen</button><button type="button" data-act="share">Teilen</button><button type="button" data-act="clear">Leeren</button></div>
   </div>
 
   <div id="panel" hidden>
@@ -84,7 +84,7 @@
     <h1 id="ptitle" style="font-size:24px;margin-top:4px"></h1>
     <div class="panel" id="pSchool" hidden>
       <div class="chips" id="chips" role="group" aria-label="Kommune"></div>
-      <input class="cc-input" id="schoolQ" type="search" placeholder="Schule suchen …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Schule suchen" style="margin-top:12px;min-height:50px">
+      <input class="cc-input" id="schoolQ" type="search" placeholder="Schule suchen …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Schule suchen" style="display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin-top:12px;min-height:50px">
       <div class="slist" id="slist"></div>
       <div class="school-selection" id="schoolSelection" hidden><span id="selectionCount"></span><button type="button" class="cc-btn cc-primary" id="createRoute">Route erstellen</button></div>
     </div>
