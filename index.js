@@ -25,6 +25,40 @@
   const kommuneKuerzel = { Neuss: 'NE', Jüchen: 'JU', Grevenbroich: 'GV', Kaarst: 'KA', Meerbusch: 'ME' };
   const sui = { k: '', q: '', selected: new Set() };
   try { const l = localStorage.getItem('cc-kommune'); if (l && kommunen.includes(l)) sui.k = l; } catch {}
+  function schoolIsClosed(index, now = new Date()) {
+    const hours = String(CC.schools[Number(index)]?.hours || '').replace(/\s*\(Angabe 2025\/26\)/g, '');
+    if (!hours) return null;
+    const dayNumbers = { So: 0, Mo: 1, Di: 2, Mi: 3, Do: 4, Fr: 5, Sa: 6 };
+    const today = now.getDay(), currentMinutes = now.getHours() * 60 + now.getMinutes();
+    let hasSchedule = false, opensLaterToday = false, hasEndedToday = false;
+    for (const segment of hours.split(';')) {
+      const ranges = [...segment.matchAll(/(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})/g)];
+      if (!ranges.length) continue;
+      const dayText = segment.slice(0, ranges[0].index);
+      const days = new Set();
+      for (const match of dayText.matchAll(/(So|Mo|Di|Mi|Do|Fr|Sa)(?:\s*[–-]\s*(So|Mo|Di|Mi|Do|Fr|Sa))?/g)) {
+        const from = dayNumbers[match[1]], to = match[2] ? dayNumbers[match[2]] : from;
+        if (match[2]) {
+          let d = from;
+          while (true) { days.add(d); if (d === to) break; d = (d + 1) % 7; }
+        } else days.add(from);
+      }
+      if (!days.size) continue;
+      hasSchedule = true;
+      if (!days.has(today)) continue;
+      if (/1\.\s*Mi im Monat/.test(segment) && (today !== 3 || now.getDate() > 7)) continue;
+      for (const range of ranges) {
+        const start = Number(range[1]) * 60 + Number(range[2]);
+        const end = Number(range[3]) * 60 + Number(range[4]);
+        if (currentMinutes < start) opensLaterToday = true;
+        if (currentMinutes >= end) hasEndedToday = true;
+        if (currentMinutes >= start && currentMinutes < end) return false;
+      }
+    }
+    if (!hasSchedule) return null;
+    if (opensLaterToday && !hasEndedToday) return false;
+    return true;
+  }
   function renderSchools() {
     const all = CC.findSchools(sui.q).filter(s => !sui.k || s.kommune === sui.k).sort((a, b) => a.label.localeCompare(b.label, 'de'));
     $('chips').innerHTML = ['', ...kommunen].map(k => `<button type="button" class="chip" data-k="${esc(k)}" aria-label="${k ? esc(k) : 'Alle Kommunen'}" title="${k ? esc(k) : 'Alle Kommunen'}" aria-pressed="${sui.k === k}">${k ? esc(kommuneKuerzel[k] || k) : 'Alle'}</button>`).join('');
@@ -34,8 +68,9 @@
       const selected = sui.selected.has(s.index);
       const tel = `<svg class="choice-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.2-1.3a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.8 2.1z"/></svg>`;
       const mailIcon = '<svg class="choice-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>';
-      const hours = s.hours || 'Sekretariatszeiten bitte telefonisch erfragen';
-      return `<div class="srow ${selected ? 'is-selected' : ''}"><button type="button" class="smain" data-select="${s.index}" aria-pressed="${selected}"><span class="select-mark" aria-hidden="true">${selected ? '✓' : ''}</span><span class="txt">${sui.k ? '' : `<span class="k">${esc(s.kommune)}</span>`}<span class="nm">${esc(s.label)}</span><span class="ad">${esc(s.address)}</span><span class="hours"><b>Sekretariat:</b> ${esc(hours)}</span></span></button><div class="schoice">${email ? `<a class="cc-btn email-btn" href="mailto:${esc(email)}" aria-label="E-Mail an ${esc(s.label)}"><span>${mailIcon}</span>E-Mail</a>` : `<button type="button" class="cc-btn email-btn" disabled title="Für diese Schule ist keine E-Mail-Adresse hinterlegt">${mailIcon}E-Mail</button>`}${phone ? `<a class="cc-btn call-btn" href="tel:${esc(phone)}" aria-label="Anrufen bei ${esc(s.label)}"><span>${tel}</span>Anrufen</a>` : `<button type="button" class="cc-btn call-btn" disabled title="Für diese Schule ist noch keine Telefonnummer hinterlegt">${tel}Anrufen</button>`}</div></div>`;
+      const hours = (s.hours || 'Sekretariatszeiten bitte telefonisch abfragen').replace(/\s*\(Angabe 2025\/26\)/g, '');
+      const closed = schoolIsClosed(s.index);
+      return `<div class="srow ${selected ? 'is-selected' : ''}"><button type="button" class="smain" data-select="${s.index}" aria-pressed="${selected}"><span class="select-mark" aria-hidden="true">${selected ? '✓' : ''}</span><span class="txt">${sui.k ? '' : `<span class="k">${esc(s.kommune)}</span>`}<span class="nm">${esc(s.label)}</span><span class="location-hours"><span class="ad">${esc(s.address)}</span><span class="hours ${closed === true ? 'is-closed' : ''}" data-school-hours="${s.index}" title="${closed === true ? 'Die angegebenen Öffnungszeiten sind überschritten.' : ''}">${esc(hours)}</span></span></span></button><div class="schoice">${email ? `<a class="cc-btn email-btn" href="mailto:${esc(email)}" aria-label="E-Mail an ${esc(s.label)}"><span>${mailIcon}</span>E-Mail</a>` : `<button type="button" class="cc-btn email-btn" disabled title="Für diese Schule ist keine E-Mail-Adresse hinterlegt">${mailIcon}E-Mail</button>`}${phone ? `<a class="cc-btn call-btn" href="tel:${esc(phone)}" aria-label="Anrufen bei ${esc(s.label)}"><span>${tel}</span>Anrufen</a>` : `<button type="button" class="cc-btn call-btn" disabled title="Für diese Schule ist noch keine Telefonnummer hinterlegt">${tel}Anrufen</button>`}</div></div>`;
     }).join('') : '<p class="sempty">Keine Schule gefunden.</p>';
     const n = sui.selected.size;
     $('schoolSelection').hidden = !n;
@@ -44,6 +79,13 @@
   }
   $('chips').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; sui.k = b.dataset.k; try { localStorage.setItem('cc-kommune', sui.k); } catch {} renderSchools(); });
   $('schoolQ').addEventListener('input', () => { sui.q = $('schoolQ').value; renderSchools(); });
+  window.setInterval(() => {
+    document.querySelectorAll('[data-school-hours]').forEach(el => {
+      const closed = schoolIsClosed(el.dataset.schoolHours);
+      el.classList.toggle('is-closed', closed === true);
+      el.title = closed === true ? 'Die angegebenen Öffnungszeiten sind überschritten.' : '';
+    });
+  }, 60000);
   $('slist').addEventListener('click', e => {
     const m = e.target.closest('[data-select]'); if (!m) return;
     const i = Number(m.dataset.select);
@@ -67,11 +109,11 @@
     $('routeList').innerHTML = n ? route.map((s, i) => {
       const devices = (s.devices || []).map(d => `<span class="dev">${esc(d.name || 'Gerät')} (${esc(d.assetTag || 'ohne Asset Tag')})${d.incidents && d.incidents.length ? ' · ' + d.incidents.map(x => esc(x.incidentReference || x.incidentId)).join(', ') : ''}</span>`).join('');
       const controls = s.type === 'pickup'
-        ? `<button type="button" class="ic rm" data-act="rm" data-i="${i}" aria-label="Aus Route entfernen">×</button>`
+        ? `<button type="button" class="ic rm school-remove" data-act="rm" data-i="${i}" aria-label="Aus Route entfernen">×</button>`
         : `<button type="button" class="ic" data-act="up" data-i="${i}" aria-label="Nach oben">↑</button><button type="button" class="ic" data-act="down" data-i="${i}" aria-label="Nach unten">↓</button><button type="button" class="ic" data-act="done" data-i="${i}" aria-label="Erledigt umschalten">${s.done ? '↶' : '✓'}</button><button type="button" class="ic rm" data-act="rm" data-i="${i}" aria-label="Entfernen">×</button>`;
       const note = s.type === 'pickup' ? `<label class="stop-note"><span>Notiz</span><textarea rows="1" maxlength="400" data-note="${i}" placeholder="Notiz zur Schule">${esc(s.note || '')}</textarea></label>` : '';
       const type = s.type === 'pickup' ? '' : `<span class="tag ${s.type === 'jamf' ? 'g' : ''}">${esc(CC.typeLabel(s.type))}</span>`;
-      return `<div class="stop ${s.done ? 'done' : ''}"><span class="num">${i + 1}</span><div class="txt"><span class="nm">${esc(s.name)}</span><span class="ad">${esc(s.address || 'Keine Adresse hinterlegt')}</span>${devices}${note}</div>${type}<span class="acts">${controls}</span></div>`;
+      return `<div class="stop ${s.type === 'pickup' ? 'school-stop ' : ''}${s.done ? 'done' : ''}"><span class="num">${i + 1}</span><div class="txt"><span class="nm">${esc(s.name)}</span><span class="ad">${esc(s.address || 'Keine Adresse hinterlegt')}</span>${devices}${note}</div>${type}<span class="acts ${s.type === 'pickup' ? 'school-acts' : ''}">${controls}</span></div>`;
     }).join('') : '<p class="empty">Noch keine Stopps. Wähle oben einen Weg.</p>';
     $('tools').hidden = !n;
     document.querySelectorAll('.maps button').forEach(b => b.disabled = !n);
