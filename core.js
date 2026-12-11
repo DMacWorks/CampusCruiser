@@ -324,6 +324,14 @@
 
   /* ---------- Karten ---------- */
   const MAPS_LEG_SIZE = { apple: 15, google: 10 };
+  function getCurrentCoordinates() {
+    if (!navigator.geolocation) return Promise.reject(new Error('Für die Rückfahrt zum aktuellen Ausgangspunkt ist Standortzugriff erforderlich.'));
+    return new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(
+      position => resolve(`${position.coords.latitude},${position.coords.longitude}`),
+      () => reject(new Error('Standortzugriff nicht möglich. Erlaube den Standortzugriff oder wähle einen festen Ausgangspunkt.')),
+      { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 }
+    ));
+  }
   function legUrl(kind, origin, destination, via) {
     if (kind === 'apple') {
       const p = new URLSearchParams();
@@ -342,17 +350,20 @@
     const stops = state.route.filter(s => !only || !s.done).map(s => s.address).filter(Boolean);
     if (!state.route.length) throw new Error('Füge zuerst mindestens einen Stopp zur Route hinzu.');
     if (!stops.length) throw new Error(only ? 'Es gibt keine offenen Stopps mehr.' : 'Die Stopps enthalten keine verwendbaren Adressen.');
+    const returnTo = String((opts && opts.returnTo) || startAddress()).trim();
+    if (!returnTo) throw new Error('Für die Rückfahrt zum aktuellen Ausgangspunkt ist Standortzugriff erforderlich.');
+    const routePoints = [...stops, returnTo];
     const size = MAPS_LEG_SIZE[kind], legs = [];
-    let origin = (opts && opts.fromCurrent) ? '' : startAddress();
-    for (let i = 0; i < stops.length; i += size) {
-      const chunk = stops.slice(i, i + size), dest = chunk[chunk.length - 1];
-      legs.push({ url: legUrl(kind, origin, dest, chunk.slice(0, -1)), from: i + 1, to: i + chunk.length });
+    let origin = (opts && opts.fromCurrent) ? '' : (startAddress() || returnTo);
+    for (let i = 0; i < routePoints.length; i += size) {
+      const chunk = routePoints.slice(i, i + size), dest = chunk[chunk.length - 1];
+      legs.push({ url: legUrl(kind, origin, dest, chunk.slice(0, -1)), from: Math.min(i + 1, stops.length), to: Math.min(i + chunk.length, stops.length), returnsHome: i + chunk.length === routePoints.length });
       origin = dest;
     }
     return legs;
   }
   const singleUrl = (kind, address) => legUrl(kind, '', address, []);
-  function mapsUrl(kind) { return mapsLegs(kind)[0].url; }
+  function mapsUrl(kind, opts) { return mapsLegs(kind, opts)[0].url; }
 
   /* ---------- Export ---------- */
   function exportPdf() {
@@ -365,7 +376,7 @@
         return `${esc(d.name || 'Gerät')}${d.assetTag ? ` · ${esc(d.assetTag)}` : ''}${incidents ? ` · Tickets: ${esc(incidents)}` : ''}`;
       }).join('<br>');
       return `<tr><td>${i + 1}</td><td>${esc(s.done ? 'Erledigt' : 'Offen')}</td><td>${esc(s.name || '')}</td><td>${esc(s.address || '')}</td><td>${devices || '—'}</td><td>${esc(s.note || '') || '—'}</td></tr>`;
-    }).join('');
+    }).join('') + `<tr><td>${state.route.length + 1}</td><td>Rückfahrt</td><td>Ausgangspunkt</td><td>${esc(startAddress() || 'Aktueller Standort')}</td><td>—</td><td>—</td></tr>`;
     const date = new Date().toLocaleDateString('de-DE');
     const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Campus Cruiser – Route</title><style>
       @page{size:auto;margin:16mm}*{box-sizing:border-box}body{margin:0;color:#142332;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}h1{margin:0 0 4px;font-size:24px}p{margin:0 0 18px;color:#526273}table{width:100%;border-collapse:collapse}th,td{padding:9px 8px;border:1px solid #d5dee8;text-align:left;vertical-align:top}th{background:#edf2f7;font-size:12px}td:last-child{white-space:pre-wrap;overflow-wrap:anywhere;min-width:120px}tr:nth-child(even) td{background:#f8fafc}.foot{margin-top:16px;font-size:11px;color:#627181}@media screen{body{max-width:900px;margin:32px auto;padding:24px}}@media print{button{display:none}}
@@ -377,10 +388,12 @@
   }
   async function shareRoute() {
     if (!state.route.length) return res(false, 'Es gibt noch keine Route zum Teilen.');
-    const text = state.route.map((s, i) => `${i + 1}. ${s.type === 'pickup' ? '' : typeLabel(s.type) + ': '}${s.name} — ${s.address}${s.note ? `\n   Notiz: ${s.note}` : ''}`).join('\n');
-    let url = ''; try { url = mapsUrl('apple'); } catch {}
+    const returnTo = startAddress();
+    const returnLabel = returnTo || 'aktueller Standort';
+    const text = state.route.map((s, i) => `${i + 1}. ${s.type === 'pickup' ? '' : typeLabel(s.type) + ': '}${s.name} — ${s.address}${s.note ? `\n   Notiz: ${s.note}` : ''}`).join('\n') + `\n${state.route.length + 1}. Rückfahrt zum Ausgangspunkt — ${returnLabel}`;
+    let url = ''; if (returnTo) { try { url = mapsUrl('apple', { returnTo }); } catch {} }
     try {
-      if (navigator.share) { await navigator.share({ title: 'Schulroute Neuss', text, url }); return res(true, 'Teilen geöffnet.'); }
+      if (navigator.share) { const data = { title: 'Schulroute Neuss', text }; if (url) data.url = url; await navigator.share(data); return res(true, 'Teilen geöffnet.'); }
       if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text + (url ? '\n\nApple Karten: ' + url : '')); return res(true, 'Routenliste wurde in die Zwischenablage kopiert.'); }
       window.prompt('Route kopieren:', text + (url ? '\n\nApple Karten: ' + url : '')); return res(true, '');
     } catch (e) { return e.name === 'AbortError' ? res(true, '') : res(false, 'Teilen nicht möglich: ' + (e.message || 'Safari hat die Aktion verhindert.')); }
@@ -529,7 +542,7 @@
   window.CC = {
     state, schools, START_OPTIONS, on, esc, typeLabel, startAddress, setStart,
     findSchools, addSchool, removeStop, moveStop, toggleDone, setStopNote, moveToFront, clearRoute, sortRoute,
-    mapsLegs, singleUrl, mapsUrl, exportPdf, shareRoute,
+    mapsLegs, singleUrl, mapsUrl, getCurrentCoordinates, exportPdf, shareRoute,
     login, logout, isAuthed: () => state.authed, searchAssets, addDevices, deviceId, ownerName, locationOf,
     importIncidents, importPending, setPending, pendingCount, readHandoff
   };

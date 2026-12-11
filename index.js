@@ -69,10 +69,10 @@
       const controls = s.type === 'pickup'
         ? `<button type="button" class="ic rm school-remove" data-act="rm" data-i="${i}" aria-label="Aus Route entfernen">×</button>`
         : `<button type="button" class="ic" data-act="up" data-i="${i}" aria-label="Nach oben">↑</button><button type="button" class="ic" data-act="down" data-i="${i}" aria-label="Nach unten">↓</button><button type="button" class="ic" data-act="done" data-i="${i}" aria-label="Erledigt umschalten">${s.done ? '↶' : '✓'}</button><button type="button" class="ic rm" data-act="rm" data-i="${i}" aria-label="Entfernen">×</button>`;
-      const note = s.type === 'pickup' ? `<label class="stop-note"><span>Notiz</span><textarea rows="1" maxlength="400" data-note="${i}" placeholder="Notiz zur Schule">${esc(s.note || '')}</textarea></label>` : '';
+      const note = s.type === 'pickup' ? `<label class="stop-note"><textarea rows="1" maxlength="400" data-note="${i}" placeholder="Notiz zur Schule" aria-label="Notiz zur Schule">${esc(s.note || '')}</textarea></label>` : '';
       const type = s.type === 'pickup' ? '' : `<span class="tag ${s.type === 'jamf' ? 'g' : ''}">${esc(CC.typeLabel(s.type))}</span>`;
       return `<div class="stop ${s.type === 'pickup' ? 'school-stop ' : ''}${s.done ? 'done' : ''}"><span class="num">${i + 1}</span><div class="txt"><span class="nm">${esc(s.name)}</span><span class="ad">${esc(s.address || 'Keine Adresse hinterlegt')}</span>${devices}${note}</div>${type}<span class="acts ${s.type === 'pickup' ? 'school-acts' : ''}">${controls}</span></div>`;
-    }).join('') : '<p class="empty">Noch keine Stopps. Wähle oben einen Weg.</p>';
+    }).join('') + `<div class="return-stop"><span aria-hidden="true">↩</span><span>Rückfahrt zum Ausgangspunkt: ${esc(startLabel())}</span></div>` : '<p class="empty">Noch keine Stopps. Wähle oben einen Weg.</p>';
     $('tools').hidden = !n;
     document.querySelectorAll('.maps button').forEach(b => b.disabled = !n);
     $('startLbl').textContent = startLabel();
@@ -84,11 +84,12 @@
         + (cur === 'custom' ? `<input class="cc-input" id="startCustom" placeholder="Straße Nr., PLZ Ort" value="${esc(CC.state.prefs.custom)}" style="min-height:50px" autocomplete="street-address">` : '');
     }
     const lg = $('legs'); lg.hidden = !ui.legs;
-    if (ui.legs) lg.innerHTML = ui.legs.map((l, i) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">Etappe ${i + 1}/${ui.legs.length}: Stopp ${l.from}–${l.to} ↗</a>`).join('');
+    if (ui.legs) lg.innerHTML = ui.legs.map((l, i) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">Etappe ${i + 1}/${ui.legs.length}: Stopp ${l.from}–${l.to}${l.returnsHome ? ' · Rückfahrt zum Ausgangspunkt' : ''} ↗</a>`).join('');
   }
-  function openMaps(kind) {
+  async function openMaps(kind) {
     try {
-      const legs = CC.mapsLegs(kind);
+      const returnTo = CC.startAddress() || await CC.getCurrentCoordinates();
+      const legs = CC.mapsLegs(kind, { returnTo });
       if (legs.length === 1) { window.location.assign(legs[0].url); return; }
       ui.legs = legs; render(); say('Die Route passt nicht in einen Karten-Link. Öffne die Etappen nacheinander.', 'info');
     } catch (e) { say(e.message, 'error'); }
