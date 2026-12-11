@@ -14,7 +14,7 @@
     $('home').hidden = v !== 'home'; $('panel').hidden = v === 'home';
     $('bar').hidden = v !== 'home';
     for (const [k, id] of [['school', 'pSchool'], ['asset', 'pAsset'], ['incidents', 'pInc']]) $(id).hidden = v !== k;
-    if (v === 'school') { sui.q = ''; $('schoolQ').value = ''; sui.open = null; renderSchools(); }
+    if (v === 'school') { sui.q = ''; $('schoolQ').value = ''; renderSchools(); }
     if (v !== 'home') { say(''); $('ptitle').textContent = TITLES[v]; if (v === 'asset') { asset.render(); asset.focus(); } if (v === 'incidents') inc.render(); }
     try { window.scrollTo(0, 0); } catch {}
   }
@@ -23,28 +23,29 @@
 
   const kommunen = [...new Set(CC.schools.map(s => s.kommune))];
   const kommuneKuerzel = { Neuss: 'NE', Jüchen: 'JU', Grevenbroich: 'GV', Kaarst: 'KA', Meerbusch: 'ME' };
-  const sui = { k: '', q: '', open: null, selected: new Set() };
+  const sui = { k: '', q: '', selected: new Set() };
   try { const l = localStorage.getItem('cc-kommune'); if (l && kommunen.includes(l)) sui.k = l; } catch {}
   function renderSchools() {
     const all = CC.findSchools(sui.q).filter(s => !sui.k || s.kommune === sui.k).sort((a, b) => a.label.localeCompare(b.label, 'de'));
     $('chips').innerHTML = ['', ...kommunen].map(k => `<button type="button" class="chip" data-k="${esc(k)}" aria-label="${k ? esc(k) : 'Alle Kommunen'}" title="${k ? esc(k) : 'Alle Kommunen'}" aria-pressed="${sui.k === k}">${k ? esc(kommuneKuerzel[k] || k) : 'Alle'}</button>`).join('');
     $('slist').innerHTML = all.length ? all.map(s => {
       const phone = String(s.phone || s.telefon || s.telefonnummer || s.phoneNumber || '').replace(/[^+\d]/g, '');
+      const email = String(s.email || s.eMail || '').trim();
       const selected = sui.selected.has(s.index);
       const tel = `<svg class="choice-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.2-1.3a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.8 2.1z"/></svg>`;
-      return `<div class="srow ${selected ? 'is-selected' : ''}"><button type="button" class="smain" data-i="${s.index}" aria-expanded="${sui.open === s.index}"><span class="txt">${sui.k ? '' : `<span class="k">${esc(s.kommune)}</span>`}<span class="nm">${esc(s.label)}</span><span class="ad">${esc(s.address)}</span></span><span aria-hidden="true">${sui.open === s.index ? '▾' : '›'}</span></button>${sui.open === s.index ? `<div class="schoice"><button type="button" class="cc-btn cc-primary ${selected ? 'is-added' : ''}" data-add="pickup" data-i="${s.index}" aria-pressed="${selected}">${selected ? '<span aria-hidden="true">✓</span>Hinzugefügt' : '<svg class="choice-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Hinzufügen'}</button>${phone ? `<a class="cc-btn call-btn" href="tel:${esc(phone)}" aria-label="Anrufen bei ${esc(s.label)}"><span>${tel}</span>Anrufen</a>` : `<button type="button" class="cc-btn call-btn" disabled title="Für diese Schule ist noch keine Telefonnummer hinterlegt">${tel}Anrufen</button>`}</div>` : ''}</div>`;
+      const mailIcon = '<svg class="choice-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>';
+      return `<div class="srow ${selected ? 'is-selected' : ''}"><button type="button" class="smain" data-select="${s.index}" aria-pressed="${selected}"><span class="select-mark" aria-hidden="true">${selected ? '✓' : ''}</span><span class="txt">${sui.k ? '' : `<span class="k">${esc(s.kommune)}</span>`}<span class="nm">${esc(s.label)}</span><span class="ad">${esc(s.address)}</span></span></button><div class="schoice">${email ? `<a class="cc-btn email-btn" href="mailto:${esc(email)}" aria-label="E-Mail an ${esc(s.label)}"><span>${mailIcon}</span>E-Mail</a>` : `<button type="button" class="cc-btn email-btn" disabled title="Für diese Schule ist keine E-Mail-Adresse hinterlegt">${mailIcon}E-Mail</button>`}${phone ? `<a class="cc-btn call-btn" href="tel:${esc(phone)}" aria-label="Anrufen bei ${esc(s.label)}"><span>${tel}</span>Anrufen</a>` : `<button type="button" class="cc-btn call-btn" disabled title="Für diese Schule ist noch keine Telefonnummer hinterlegt">${tel}Anrufen</button>`}</div></div>`;
     }).join('') : '<p class="sempty">Keine Schule gefunden.</p>';
     const n = sui.selected.size;
     $('schoolSelection').hidden = !n;
     $('selectionCount').textContent = `${n} ${n === 1 ? 'Schule' : 'Schulen'} ausgewählt`;
     $('createRoute').textContent = `Route erstellen (${n})`;
   }
-  $('chips').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; sui.k = b.dataset.k; sui.open = null; try { localStorage.setItem('cc-kommune', sui.k); } catch {} renderSchools(); });
-  $('schoolQ').addEventListener('input', () => { sui.q = $('schoolQ').value; sui.open = null; renderSchools(); });
+  $('chips').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; sui.k = b.dataset.k; try { localStorage.setItem('cc-kommune', sui.k); } catch {} renderSchools(); });
+  $('schoolQ').addEventListener('input', () => { sui.q = $('schoolQ').value; renderSchools(); });
   $('slist').addEventListener('click', e => {
-    const m = e.target.closest('.smain'); if (m) { const i = Number(m.dataset.i); sui.open = sui.open === i ? null : i; renderSchools(); return; }
-    const a = e.target.closest('[data-add]'); if (!a) return;
-    const i = Number(a.dataset.i);
+    const m = e.target.closest('[data-select]'); if (!m) return;
+    const i = Number(m.dataset.select);
     if (sui.selected.has(i)) sui.selected.delete(i); else sui.selected.add(i);
     renderSchools();
   });
@@ -53,7 +54,7 @@
     if (!selected.length) return;
     let added = 0;
     selected.forEach(i => { if (CC.addSchool(i, 'pickup').ok) added++; });
-    sui.selected.clear(); sui.open = null; renderSchools(); show('home');
+    sui.selected.clear(); renderSchools(); show('home');
     say(`${added} ${added === 1 ? 'Schule' : 'Schulen'} zur Route hinzugefügt.`, 'ok');
   });
   renderSchools();
