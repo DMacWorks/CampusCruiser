@@ -200,9 +200,38 @@
     'Realschule Osterath': 'rso@meerbusch.de',
     'Theodor-Fliedner-Schule': 'theodor-fliedner-schule@meerbusch.de'
   };
+  // Veröffentlichte Sekretariatszeiten. Die städtischen Neusser Angaben stammen
+  // aus dem Schulverzeichnis 2025/26; fehlende Werte werden nicht geschätzt.
+  const schoolHours = {
+    'Adolf-Clarenbach-Schule': 'Mo–Do 08:00–12:00 (Angabe 2025/26)',
+    'Albert-Schweitzer-Schule': 'Mo, Fr 07:30–13:00 (Angabe 2025/26)',
+    'Burgunderschule': 'Mo, Di, Do 07:30–15:00 (Angabe 2025/26)',
+    'Dreikönigenschule': 'Mo, Mi, Do 07:15–12:15 (Angabe 2025/26)',
+    'Friedrich-von-Bodelschwingh-Schule': 'Mo, Mi, Do 07:30–13:00; Di 07:30–12:30 (Angabe 2025/26)',
+    'Gebrüder-Grimm-Schule': 'Mo–Do 08:00–13:00; Fr 08:00–12:00 (Angabe 2025/26)',
+    'Geschwister-Scholl-Grundschule': 'Mo, Di 07:00–11:00; Mi, Do 07:00–10:00; Fr 07:00–13:00 (Angabe 2025/26)',
+    'Görresschule': 'Mo 11:30–15:00; Di, Do 08:30–15:00 (Angabe 2025/26)',
+    'Grundschule Allerheiligen': 'Mo–Fr 07:45–12:00',
+    'Gymnasium Norf': 'Mo–Do 07:00–15:00; Fr 07:00–14:30',
+    'Gesamtschule Norf': 'Mo, Mi 08:00–11:00; Di, Do 08:00–15:00; Fr 08:00–14:00',
+    'Karl-Kreiner-Schule': 'Mo–Fr 07:30–12:15; Di, Mi zusätzlich 12:00–15:00 (Angabe 2025/26)',
+    'Kreuzschule': 'Mo–Fr 08:00–14:00 (Angabe 2025/26)',
+    'Leoschule': 'Mo, Do 07:45–13:45; Di, Mi 07:45–13:30 (Angabe 2025/26)',
+    'Martin-Luther-Schule': 'Mo–Fr 08:00–14:00 (Angabe 2025/26)',
+    'Martinus-Schule Holzheim': 'Mo 08:00–10:30; Di, Mi 08:00–15:30; Fr 08:00–12:00 (Angabe 2025/26)',
+    'Münsterschule': 'Mo–Do 08:00–13:00; Fr 08:00–11:00 (Angabe 2025/26)',
+    'Pestalozzischule': 'Mo–Do 08:00–13:30; Fr 08:00–12:30 (Angabe 2025/26)',
+    'Richard-Schirrman-Schule': 'Mo, Do 07:15–13:30; 1. Mi im Monat 07:15–13:30 (Angabe 2025/26)',
+    'St.-Andreas-Schule': 'Mo–Do 07:40–13:00',
+    'St.-Hubertus-Schule': 'Mo, Do 07:30–13:00',
+    'St.-Konrad-Schule': 'Mo–Do 07:30–13:30; Fr 07:30–13:00 (Angabe 2025/26)',
+    'St.-Martinus-Schule': 'Mo, Mi, Do 08:00–12:30 (Angabe 2025/26)',
+    'St.-Stephanus-Schule': 'Mo, Mi 07:30–13:30 (Angabe 2025/26)'
+  };
   schools.forEach(s => {
     s.phone = schoolPhones[s.label] || schoolPhones[s.name] || '';
     s.email = schoolEmails[s.label] || schoolEmails[s.name] || '';
+    s.hours = schoolHours[s.label] || schoolHours[s.name] || '';
   });
 
   const routeKey = 'itk-neuss-route-v2';
@@ -213,7 +242,7 @@
   const on = f => { subs.push(f); };
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const res = (ok, message, extra) => Object.assign({ ok, message }, extra || {});
-  const typeLabel = t => t === 'pickup' ? 'Abholung' : t === 'jamf' ? 'Geräte' : 'Lieferung';
+  const typeLabel = t => t === 'pickup' ? 'Schule' : t === 'jamf' ? 'Geräte' : 'Lieferung';
   const START_OPTIONS = [['current', 'Aktueller Standort'], ['Hamfelddamm 4, 41469 Neuss', 'ITK Rheinland · Hamfelddamm 4'], ['custom', 'Eigene Adresse …']];
 
   /* ---------- Speicher ---------- */
@@ -246,7 +275,7 @@
     if (!school) return res(false, 'Die ausgewählte Schule wurde nicht gefunden.');
     state.route.push({ id: 'school-' + Date.now() + '-' + Math.random().toString(16).slice(2), name: school.label || school.name, address: school.address, itas: school.itas || '', kommune: school.kommune || '', type, done: false });
     persist(); emit();
-    return res(true, `${typeLabel(type)} für ${school.label || school.name} hinzugefügt.`);
+    return res(true, `${school.label || school.name} zur Route hinzugefügt.`);
   }
   function removeStop(i) { if (!state.route[i]) return; state.route.splice(i, 1); persist(); emit(); }
   function moveStop(i, delta) {
@@ -256,6 +285,12 @@
     persist(); emit();
   }
   function toggleDone(i) { if (!state.route[i]) return; state.route[i].done = !state.route[i].done; persist(); emit(); }
+  function setStopNote(i, note) {
+    const stop = state.route[i];
+    if (!stop) return;
+    stop.note = String(note ?? '').slice(0, 400);
+    persist();
+  }
   function moveToFront(i) {
     const first = state.route.findIndex(s => !s.done);
     if (!state.route[i] || first < 0 || i === first) return;
@@ -329,12 +364,12 @@
         const incidents = (d.incidents || []).map(x => x.incidentReference || x.incidentId).filter(Boolean).join(', ');
         return `${esc(d.name || 'Gerät')}${d.assetTag ? ` · ${esc(d.assetTag)}` : ''}${incidents ? ` · Tickets: ${esc(incidents)}` : ''}`;
       }).join('<br>');
-      return `<tr><td>${i + 1}</td><td>${esc(s.done ? 'Erledigt' : 'Offen')}</td><td>${esc(s.name || '')}</td><td>${esc(s.address || '')}</td><td>${devices || '—'}</td></tr>`;
+      return `<tr><td>${i + 1}</td><td>${esc(s.done ? 'Erledigt' : 'Offen')}</td><td>${esc(s.name || '')}</td><td>${esc(s.address || '')}</td><td>${devices || '—'}</td><td>${esc(s.note || '') || '—'}</td></tr>`;
     }).join('');
     const date = new Date().toLocaleDateString('de-DE');
     const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Campus Cruiser – Route</title><style>
-      @page{size:auto;margin:16mm}*{box-sizing:border-box}body{margin:0;color:#142332;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}h1{margin:0 0 4px;font-size:24px}p{margin:0 0 18px;color:#526273}table{width:100%;border-collapse:collapse}th,td{padding:9px 8px;border:1px solid #d5dee8;text-align:left;vertical-align:top}th{background:#edf2f7;font-size:12px}tr:nth-child(even) td{background:#f8fafc}.foot{margin-top:16px;font-size:11px;color:#627181}@media screen{body{max-width:900px;margin:32px auto;padding:24px}}@media print{button{display:none}}
-      </style></head><body><button onclick="window.print()">Als PDF sichern / drucken</button><h1>Campus Cruiser – Route</h1><p>${date} · ${state.route.length} ${state.route.length === 1 ? 'Stopp' : 'Stopps'}</p><table><thead><tr><th>Nr.</th><th>Status</th><th>Schule / Standort</th><th>Adresse</th><th>Geräte / Tickets</th></tr></thead><tbody>${rows}</tbody></table><div class="foot">Erstellt mit Campus Cruiser</div><script>window.addEventListener('load',()=>setTimeout(()=>window.print(),300));</script></body></html>`;
+      @page{size:auto;margin:16mm}*{box-sizing:border-box}body{margin:0;color:#142332;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}h1{margin:0 0 4px;font-size:24px}p{margin:0 0 18px;color:#526273}table{width:100%;border-collapse:collapse}th,td{padding:9px 8px;border:1px solid #d5dee8;text-align:left;vertical-align:top}th{background:#edf2f7;font-size:12px}td:last-child{white-space:pre-wrap;overflow-wrap:anywhere;min-width:120px}tr:nth-child(even) td{background:#f8fafc}.foot{margin-top:16px;font-size:11px;color:#627181}@media screen{body{max-width:900px;margin:32px auto;padding:24px}}@media print{button{display:none}}
+      </style></head><body><button onclick="window.print()">Als PDF sichern / drucken</button><h1>Campus Cruiser – Route</h1><p>${date} · ${state.route.length} ${state.route.length === 1 ? 'Stopp' : 'Stopps'}</p><table><thead><tr><th>Nr.</th><th>Status</th><th>Schule / Standort</th><th>Adresse</th><th>Geräte / Tickets</th><th>Notizen</th></tr></thead><tbody>${rows}</tbody></table><div class="foot">Erstellt mit Campus Cruiser</div><script>window.addEventListener('load',()=>setTimeout(()=>window.print(),300));</script></body></html>`;
     try {
       w.document.open(); w.document.write(html); w.document.close();
       return res(true, 'Druckansicht geöffnet. Wähle dort „Als PDF sichern“ (iPhone) oder „Als PDF speichern“ (Android).');
@@ -342,7 +377,7 @@
   }
   async function shareRoute() {
     if (!state.route.length) return res(false, 'Es gibt noch keine Route zum Teilen.');
-    const text = state.route.map((s, i) => `${i + 1}. ${typeLabel(s.type)}: ${s.name} — ${s.address}`).join('\n');
+    const text = state.route.map((s, i) => `${i + 1}. ${s.type === 'pickup' ? '' : typeLabel(s.type) + ': '}${s.name} — ${s.address}${s.note ? `\n   Notiz: ${s.note}` : ''}`).join('\n');
     let url = ''; try { url = mapsUrl('apple'); } catch {}
     try {
       if (navigator.share) { await navigator.share({ title: 'Schulroute Neuss', text, url }); return res(true, 'Teilen geöffnet.'); }
@@ -493,7 +528,7 @@
   load();
   window.CC = {
     state, schools, START_OPTIONS, on, esc, typeLabel, startAddress, setStart,
-    findSchools, addSchool, removeStop, moveStop, toggleDone, moveToFront, clearRoute, sortRoute,
+    findSchools, addSchool, removeStop, moveStop, toggleDone, setStopNote, moveToFront, clearRoute, sortRoute,
     mapsLegs, singleUrl, mapsUrl, exportPdf, shareRoute,
     login, logout, isAuthed: () => state.authed, searchAssets, addDevices, deviceId, ownerName, locationOf,
     importIncidents, importPending, setPending, pendingCount, readHandoff

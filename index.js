@@ -34,7 +34,8 @@
       const selected = sui.selected.has(s.index);
       const tel = `<svg class="choice-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.2-1.3a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.8 2.1z"/></svg>`;
       const mailIcon = '<svg class="choice-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>';
-      return `<div class="srow ${selected ? 'is-selected' : ''}"><button type="button" class="smain" data-select="${s.index}" aria-pressed="${selected}"><span class="select-mark" aria-hidden="true">${selected ? '✓' : ''}</span><span class="txt">${sui.k ? '' : `<span class="k">${esc(s.kommune)}</span>`}<span class="nm">${esc(s.label)}</span><span class="ad">${esc(s.address)}</span></span></button><div class="schoice">${email ? `<a class="cc-btn email-btn" href="mailto:${esc(email)}" aria-label="E-Mail an ${esc(s.label)}"><span>${mailIcon}</span>E-Mail</a>` : `<button type="button" class="cc-btn email-btn" disabled title="Für diese Schule ist keine E-Mail-Adresse hinterlegt">${mailIcon}E-Mail</button>`}${phone ? `<a class="cc-btn call-btn" href="tel:${esc(phone)}" aria-label="Anrufen bei ${esc(s.label)}"><span>${tel}</span>Anrufen</a>` : `<button type="button" class="cc-btn call-btn" disabled title="Für diese Schule ist noch keine Telefonnummer hinterlegt">${tel}Anrufen</button>`}</div></div>`;
+      const hours = s.hours || 'Sekretariatszeiten bitte telefonisch erfragen';
+      return `<div class="srow ${selected ? 'is-selected' : ''}"><button type="button" class="smain" data-select="${s.index}" aria-pressed="${selected}"><span class="select-mark" aria-hidden="true">${selected ? '✓' : ''}</span><span class="txt">${sui.k ? '' : `<span class="k">${esc(s.kommune)}</span>`}<span class="nm">${esc(s.label)}</span><span class="ad">${esc(s.address)}</span><span class="hours"><b>Sekretariat:</b> ${esc(hours)}</span></span></button><div class="schoice">${email ? `<a class="cc-btn email-btn" href="mailto:${esc(email)}" aria-label="E-Mail an ${esc(s.label)}"><span>${mailIcon}</span>E-Mail</a>` : `<button type="button" class="cc-btn email-btn" disabled title="Für diese Schule ist keine E-Mail-Adresse hinterlegt">${mailIcon}E-Mail</button>`}${phone ? `<a class="cc-btn call-btn" href="tel:${esc(phone)}" aria-label="Anrufen bei ${esc(s.label)}"><span>${tel}</span>Anrufen</a>` : `<button type="button" class="cc-btn call-btn" disabled title="Für diese Schule ist noch keine Telefonnummer hinterlegt">${tel}Anrufen</button>`}</div></div>`;
     }).join('') : '<p class="sempty">Keine Schule gefunden.</p>';
     const n = sui.selected.size;
     $('schoolSelection').hidden = !n;
@@ -63,8 +64,15 @@
   function render() {
     const route = CC.state.route, n = route.length;
     $('cnt').textContent = n ? `${n} Stopp${n === 1 ? '' : 's'}` : '';
-    $('routeList').innerHTML = n ? route.map((s, i) => `<div class="stop ${s.done ? 'done' : ''}"><span class="num">${i + 1}</span><span class="txt"><span class="nm">${esc(s.name)}</span><span class="ad">${esc(s.address || 'Keine Adresse hinterlegt')}</span>${(s.devices || []).map(d => `<span class="dev">${esc(d.name || 'Gerät')} (${esc(d.assetTag || 'ohne Asset Tag')})${d.incidents && d.incidents.length ? ' · ' + d.incidents.map(x => esc(x.incidentReference || x.incidentId)).join(', ') : ''}</span>`).join('')}</span><span class="tag ${s.type === 'jamf' ? 'g' : ''}">${esc(CC.typeLabel(s.type))}</span>
-      <span class="acts"><button type="button" class="ic" data-act="up" data-i="${i}" aria-label="Nach oben">↑</button><button type="button" class="ic" data-act="down" data-i="${i}" aria-label="Nach unten">↓</button><button type="button" class="ic" data-act="done" data-i="${i}" aria-label="Erledigt umschalten">${s.done ? '↶' : '✓'}</button><button type="button" class="ic rm" data-act="rm" data-i="${i}" aria-label="Entfernen">×</button></span></div>`).join('') : '<p class="empty">Noch keine Stopps. Wähle oben einen Weg.</p>';
+    $('routeList').innerHTML = n ? route.map((s, i) => {
+      const devices = (s.devices || []).map(d => `<span class="dev">${esc(d.name || 'Gerät')} (${esc(d.assetTag || 'ohne Asset Tag')})${d.incidents && d.incidents.length ? ' · ' + d.incidents.map(x => esc(x.incidentReference || x.incidentId)).join(', ') : ''}</span>`).join('');
+      const controls = s.type === 'pickup'
+        ? `<button type="button" class="ic rm" data-act="rm" data-i="${i}" aria-label="Aus Route entfernen">×</button>`
+        : `<button type="button" class="ic" data-act="up" data-i="${i}" aria-label="Nach oben">↑</button><button type="button" class="ic" data-act="down" data-i="${i}" aria-label="Nach unten">↓</button><button type="button" class="ic" data-act="done" data-i="${i}" aria-label="Erledigt umschalten">${s.done ? '↶' : '✓'}</button><button type="button" class="ic rm" data-act="rm" data-i="${i}" aria-label="Entfernen">×</button>`;
+      const note = s.type === 'pickup' ? `<label class="stop-note"><span>Notiz</span><textarea rows="1" maxlength="400" data-note="${i}" placeholder="Notiz zur Schule">${esc(s.note || '')}</textarea></label>` : '';
+      const type = s.type === 'pickup' ? '' : `<span class="tag ${s.type === 'jamf' ? 'g' : ''}">${esc(CC.typeLabel(s.type))}</span>`;
+      return `<div class="stop ${s.done ? 'done' : ''}"><span class="num">${i + 1}</span><div class="txt"><span class="nm">${esc(s.name)}</span><span class="ad">${esc(s.address || 'Keine Adresse hinterlegt')}</span>${devices}${note}</div>${type}<span class="acts">${controls}</span></div>`;
+    }).join('') : '<p class="empty">Noch keine Stopps. Wähle oben einen Weg.</p>';
     $('tools').hidden = !n;
     document.querySelectorAll('.maps button').forEach(b => b.disabled = !n);
     $('startLbl').textContent = startLabel();
@@ -93,10 +101,14 @@
     else if (a === 'sort') { const r = CC.sortRoute(); say(r.message, r.ok ? 'ok' : 'error'); }
     else if (a === 'pdf') { const r = CC.exportPdf(); say(r.message, r.ok ? 'ok' : 'error'); }
     else if (a === 'share') { const r = await CC.shareRoute(); say(r.message, r.ok ? 'ok' : 'error'); }
-    else if (a === 'clear') { CC.clearRoute(); say('Route geleert.', 'ok'); }
+    else if (a === 'clear') { CC.clearRoute(); say('Route gelöscht.', 'ok'); }
     else if (a === 'apple' || a === 'google') openMaps(a);
   }
   $('home').addEventListener('click', act); $('bar').addEventListener('click', act);
+  $('routeList').addEventListener('input', e => {
+    const field = e.target.closest('[data-note]'); if (!field) return;
+    CC.setStopNote(Number(field.dataset.note), field.value);
+  });
   $('startBtn').addEventListener('click', () => { ui.startOpen = !ui.startOpen; render(); });
   $('startEdit').addEventListener('click', e => {
     const b = e.target.closest('[data-start]'); if (!b) return;
