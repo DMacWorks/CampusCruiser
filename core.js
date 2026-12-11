@@ -2,6 +2,113 @@
 (() => {
   'use strict';
   const schools = [{"kommune": "Neuss", "name": "Adolf-Clarenbach-Schule", "address": "Clarenbachplatz 1, 41462 Neuss", "itas": "446", "label": "Adolf-Clarenbach-Schule"}, {"kommune": "Neuss", "name": "Albert-Schweitzer-Schule", "address": "Tulpenstr. 66, 41466 Neuss", "itas": "452", "label": "Albert-Schweitzer-Schule"}, {"kommune": "Neuss", "name": "Alexander-v.-Humboldt-Gymnasium", "address": "Bergheimer Str. 233, 41464 Neuss", "itas": "491", "label": "Alexander-v.-Humboldt-Gymnasium"}, {"kommune": "Neuss", "name": "Burgunderschule", "address": "Burgunderstr. 1, 41462 Neuss", "itas": "432", "label": "Burgunderschule"}, {"kommune": "Neuss", "name": "Comenius-Schule", "address": "Weberstr. 90a, 41464 Neuss", "itas": "473", "label": "Comenius-Schule"}, {"kommune": "Neuss", "name": "Die Brücke", "address": "Weißenberger Weg 151, 41462 Neuss", "itas": "447", "label": "Die Brücke"}, {"kommune": "Neuss", "name": "Die Brücke Dep", "address": "Heerderstr. 69, 41460 Neuss", "itas": "4471", "label": "Die Brücke Dep"}, {"kommune": "Neuss", "name": "Dreikönigenschule", "address": "Im Hammfelddamm 2a, 41460 Neuss", "itas": "434", "label": "Dreikönigenschule"}, {"kommune": "Neuss", "name": "Friedrich-von-Bodelschwingh-Schule", "address": "Weberstr. 49, 41464 Neuss", "itas": "448", "label": "Friedrich-von-Bodelschwingh-Schule"}, {"kommune": "Neuss", "name": "Ganztagsrealschule Norf", "address": "Feuerbachweg, 41469 Neuss", "itas": "484", "label": "Ganztagsrealschule Norf"}, {"kommune": "Neuss", "name": "Gebrüder-Grimm-Schule", "address": "Harfferstr. 9-11, 41469 Neuss", "itas": "454", "label": "Gebrüder-Grimm-Schule"}, {"kommune": "Neuss", "name": "Gesamtschule an der Erft", "address": "Aurinstr. 59, 41466 Neuss", "itas": "496", "label": "Gesamtschule an der Erft"}, {"kommune": "Neuss", "name": "Gesamtschule an der Erft Dep", "address": "Am Lindenplatz 29, 41466 Neuss", "itas": "4961", "label": "Gesamtschule an der Erft Dep"}, {"kommune": "Neuss", "name": "Gesamtschule Nordstadt", "address": "Leostr. 37, 41462 Neuss", "itas": "497", "label": "Gesamtschule Nordstadt"}, {"kommune": "Neuss", "name": "Gesamtschule Nordstadt Dep", "address": "Kaarster. 14, 41462 Neuss", "itas": "4971", "label": "Gesamtschule Nordstadt Dep"}, {"kommune": "Neuss", "name": "Gesamtschule Norf", "address": "Feuerbachweg 29, 41469 Neuss", "itas": "498", "label": "Gesamtschule Norf"}, {"kommune": "Neuss", "name": "Geschwister-Scholl-Grundschule", "address": "Ruhrstr. 38, 41469 Neuss", "itas": "459", "label": "Geschwister-Scholl-Grundschule"}, {"kommune": "Neuss", "name": "Görresschule", "address": "Konrad-Adenauer-Ring 67, 41464 Neuss", "itas": "436", "label": "Görresschule"}, {"kommune": "Neuss", "name": "Grundschule Allerheiligen", "address": "Am Henselsgraben 15, 41470 Neuss", "itas": "453", "label": "Grundschule Allerheiligen"}, {"kommune": "Neuss", "name": "Gymnasium Norf", "address": "Eichenallee 8, 41469 Neuss", "itas": "494", "label": "Gymnasium Norf"}, {"kommune": "Neuss", "name": "Herbert-Karrenberg-Schule", "address": "Neusser Weyhe 20, 41462 Neuss", "itas": "476", "label": "Herbert-Karrenberg-Schule"}, {"kommune": "Neuss", "name": "Janusz-Korczak-Gesamtschule", "address": "Platz am Niedertor 6, 41460 Neuss", "itas": "495", "label": "Janusz-Korczak-Gesamtschule"}, {"kommune": "Neuss", "name": "Janusz-Korczak-Gesamtschule Dep", "address": "Schwannstr. 39, 41460 Neuss", "itas": "4951", "label": "Janusz-Korczak-Gesamtschule Dep"}, {"kommune": "Neuss", "name": "Karl-Kreiner-Schule", "address": "Gladbacherstr. 60, 41462 Neuss", "itas": "444", "label": "Karl-Kreiner-Schule"}, {"kommune": "Neuss", "name": "Kreuzschule", "address": "Sternstr. 43-45, 41460 Neuss", "itas": "440", "label": "Kreuzschule"}, {"kommune": "Neuss", "name": "Kyburg", "address": "Maximilian-Kolbe-Str. 14, 41466 Neuss", "itas": "430", "label": "Kyburg"}, {"kommune": "Neuss", "name": "Leoschule", "address": "Am Kivitzbusch 30, 41462 Neuss", "itas": "441", "label": "Leoschule"}, {"kommune": "Neuss", "name": "Marie-Curie-Gymnasium", "address": "Jostenallee 49-51, 41462 Neuss", "itas": "493", "label": "Marie-Curie-Gymnasium"}, {"kommune": "Neuss", "name": "Marie-Curie-Gymnasium Dep", "address": "Annostr. 30, 41462 Neuss", "itas": "4931", "label": "Marie-Curie-Gymnasium Dep"}, {"kommune": "Neuss", "name": "Martin-Luther-Schule", "address": "Sternstr. 45, 41460 Neuss", "itas": "449", "label": "Martin-Luther-Schule"}, {"kommune": "Neuss", "name": "Martinus-Schule Holzheim", "address": "Martinstr. 19-21, 41472 Neuss", "itas": "455", "label": "Martinus-Schule Holzheim"}, {"kommune": "Neuss", "name": "Maximilian-Kolbe-Schule", "address": "Bergheimer Str. 213, 41464 Neuss", "itas": "462", "label": "Maximilian-Kolbe-Schule"}, {"kommune": "Neuss", "name": "Münsterschule", "address": "Hafenstr. 29, 41460 Neuss", "itas": "443", "label": "Münsterschule"}, {"kommune": "Neuss", "name": "Nelly-Sachs-Gymnasium", "address": "Eichendorffstr. 65, 41464 Neuss", "itas": "492", "label": "Nelly-Sachs-Gymnasium"}, {"kommune": "Neuss", "name": "Pestalozzischule", "address": "Pestalozzistr. 2, 41468 Neuss", "itas": "437", "label": "Pestalozzischule"}, {"kommune": "Neuss", "name": "Quirinus-Gymnasium", "address": "Sternstr. 49, 41460 Neuss", "itas": "489", "label": "Quirinus-Gymnasium"}, {"kommune": "Neuss", "name": "Realschule Holzheim", "address": "Reuschenbergerstr. 28a, 41472 Neuss", "itas": "486", "label": "Realschule Holzheim"}, {"kommune": "Neuss", "name": "Rita-Süssmuth-Realschule", "address": "Gnadentaler Allee 36a, 41468 Neuss", "itas": "", "label": "Rita-Süssmuth-Realschule"}, {"kommune": "Neuss", "name": "Realschule Südstadt", "address": "Weberstr. 90, 41464 Neuss", "itas": "483", "label": "Realschule Südstadt"}, {"kommune": "Neuss", "name": "Richard-Schirrman-Schule", "address": "Hoistener Schulstr. 13-15, 41469 Neuss", "itas": "457", "label": "Richard-Schirrman-Schule"}, {"kommune": "Neuss", "name": "Sekundarschule Neuss", "address": "Gnadentaler Allee 36a, 41468 Neuss", "itas": "472", "label": "Sekundarschule Neuss"}, {"kommune": "Neuss", "name": "St.-Andreas-Schule", "address": "Norfer Schulstr. 13, 41469 Neuss", "itas": "458", "label": "St.-Andreas-Schule"}, {"kommune": "Neuss", "name": "St.-Hubertus-Schule", "address": "Aurinstr. 57, 41466 Neuss", "itas": "438", "label": "St.-Hubertus-Schule"}, {"kommune": "Neuss", "name": "St.-Konrad-Schule", "address": "Löhrerstr. 7, 41468 Neuss", "itas": "439", "label": "St.-Konrad-Schule"}, {"kommune": "Neuss", "name": "St.-Martinus-Schule", "address": "Rheinfährstr. 161, 41468 Neuss", "itas": "442", "label": "St.-Martinus-Schule"}, {"kommune": "Neuss", "name": "St.-Stephanus-Schule", "address": "Birkhofstr. 26, 41472 Neuss", "itas": "456", "label": "St.-Stephanus-Schule"}, {"kommune": "Neuss", "name": "St.Peter-Schule", "address": "Rosellener Schulstr. 9, 41470 Neuss", "itas": "460", "label": "St.Peter-Schule"}, {"kommune": "Neuss", "name": "Theodor-Schwann-Kolleg", "address": "Lahnstr. 2-4, 41469 Neuss", "itas": "488", "label": "Theodor-Schwann-Kolleg"}, {"kommune": "Neuss", "name": "VHS Neuss", "address": "Brückstraße 1, 41460 Neuss", "itas": "499", "label": "VHS Neuss"}, {"kommune": "Jüchen", "name": "Gemeinschaftsgrundschule Jüchen", "address": "In den Weiden 16, 41363 Jüchen", "itas": "", "label": "Gemeinschaftsgrundschule Jüchen"}, {"kommune": "Jüchen", "name": "Gesamtschule Jüchen", "address": "Stadionstraße 77, 41363 Jüchen", "itas": "", "label": "Gesamtschule Jüchen"}, {"kommune": "Jüchen", "name": "GS Hochneukirch-Otzenrath", "address": "Mühlenstraße 2, 41363 Jüchen", "itas": "", "label": "GS Hochneukirch-Otzenrath (Mühlenstraße 2)"}, {"kommune": "Jüchen", "name": "GS Hochneukirch-Otzenrath", "address": "Jahnstraße 15, 41363 Jüchen", "itas": "", "label": "GS Hochneukirch-Otzenrath (Jahnstraße 15)"}, {"kommune": "Jüchen", "name": "Gymnasium Jüchen", "address": "Stadionstraße 75, 41363 Jüchen", "itas": "", "label": "Gymnasium Jüchen"}, {"kommune": "Jüchen", "name": "Lindenschule", "address": "Schulstraße 69a, 41363 Jüchen-Gierath", "itas": "", "label": "Lindenschule (Schulstraße 69a)"}, {"kommune": "Jüchen", "name": "Lindenschule", "address": "Bachstraße 27, 41363 Jüchen-Stessen", "itas": "", "label": "Lindenschule (Bachstraße 27)"}, {"kommune": "Grevenbroich", "name": "3. Gesamtschule Grevenbroich", "address": "Bergheimer Straße 49/51, 41515 Grevenbroich", "itas": "", "label": "3. Gesamtschule Grevenbroich"}, {"kommune": "Grevenbroich", "name": "Diedrich-Uhlhorn-Realschule", "address": "Heyerweg 12, 41516 Grevenbroich-Wevelinghoven", "itas": "", "label": "Diedrich-Uhlhorn-Realschule"}, {"kommune": "Grevenbroich", "name": "Erasmus-Gymnasium", "address": "Röntgenstraße 2-10, 41515 Grevenbroich", "itas": "", "label": "Erasmus-Gymnasium"}, {"kommune": "Grevenbroich", "name": "Erich Kästner-Schule", "address": "Hebbelstraße 1, 41515 Grevenbroich-Elsen", "itas": "", "label": "Erich Kästner-Schule"}, {"kommune": "Grevenbroich", "name": "Gebrüder-Grimm-Grundschule", "address": "Oststraße 20, 41516 Grevenbroich-Wevelinghoven", "itas": "", "label": "Gebrüder-Grimm-Grundschule"}, {"kommune": "Grevenbroich", "name": "GGS Kapellen", "address": "St.-Clemens-Straße 2a, 41516 Grevenbroich-Kapellen", "itas": "", "label": "GGS Kapellen (St.-Clemens-Straße 2a)"}, {"kommune": "Grevenbroich", "name": "GGS Kapellen", "address": "Schulstraße 5, 41516 Grevenbroich-Hemmerden", "itas": "", "label": "GGS Kapellen (Schulstraße 5)"}, {"kommune": "Grevenbroich", "name": "Grundschule Am Welchenberg", "address": "Willibrordusstraße 2, 41517 Grevenbroich-Neuenhausen", "itas": "", "label": "Grundschule Am Welchenberg"}, {"kommune": "Grevenbroich", "name": "Grundschule Arche Noah", "address": "Fröbelstraße 19, 41515 Grevenbroich-Noithausen", "itas": "", "label": "Grundschule Arche Noah"}, {"kommune": "Grevenbroich", "name": "Grundschule Erftaue", "address": "Hünselerstraße 3, 41517 Grevenbroich-Gustorf", "itas": "", "label": "Grundschule Erftaue"}, {"kommune": "Grevenbroich", "name": "Grundschule St. Josef", "address": "Erftwerkstraße 50, 41515 Grevenbroich", "itas": "", "label": "Grundschule St. Josef"}, {"kommune": "Grevenbroich", "name": "Jakobus-Schule", "address": "An den Hecken 4, 41516 Grevenbroich-Neukirchen", "itas": "", "label": "Jakobus-Schule"}, {"kommune": "Grevenbroich", "name": "Käthe-Kollwitz-Gesamtschule", "address": "Hans-Böckler-Straße 19, 41515 Grevenbroich", "itas": "", "label": "Käthe-Kollwitz-Gesamtschule"}, {"kommune": "Grevenbroich", "name": "Pascal-Gymnasium", "address": "Schwarzer Weg 1, 41515 Grevenbroich", "itas": "", "label": "Pascal-Gymnasium"}, {"kommune": "Grevenbroich", "name": "KGS St. Martin", "address": "Graf-Kessel-Straße 13, 41515 Grevenbroich", "itas": "", "label": "KGS St. Martin"}, {"kommune": "Grevenbroich", "name": "Viktoria-Schule", "address": "Weidenpeschstraße 3, 41517 Grevenbroich-Frimmersdorf", "itas": "", "label": "Viktoria-Schule"}, {"kommune": "Grevenbroich", "name": "Wilhelm-von-Humboldt-Gesamtschule", "address": "Hans-Sachs-Straße 30-32, 41515 Grevenbroich-Orken", "itas": "", "label": "Wilhelm-von-Humboldt-Gesamtschule (Hans-Sachs-Straße 30-32)"}, {"kommune": "Grevenbroich", "name": "Wilhelm-von-Humboldt-Gesamtschule", "address": "Parkstraße 1, 41515 Grevenbroich", "itas": "", "label": "Wilhelm-von-Humboldt-Gesamtschule (Parkstraße 1)"}, {"kommune": "Kaarst", "name": "Albert-Einstein-Gymnasium", "address": "Am Schulzentrum 14, 41564 Kaarst", "itas": "", "label": "Albert-Einstein-Gymnasium"}, {"kommune": "Kaarst", "name": "Astrid-Lindgren-Schule", "address": "Marienplatz 4, 41564 Kaarst", "itas": "", "label": "Astrid-Lindgren-Schule"}, {"kommune": "Kaarst", "name": "Emmy-Noether-Gesamtschule", "address": "Riskeskirchweg 1, 41564 Kaarst", "itas": "", "label": "Emmy-Noether-Gesamtschule"}, {"kommune": "Kaarst", "name": "GGS Stakerseite", "address": "Pestalozzistraße 3, 41564 Kaarst", "itas": "", "label": "GGS Stakerseite"}, {"kommune": "Kaarst", "name": "GGS Vorst", "address": "Antoniusplatz 27, 41564 Kaarst", "itas": "", "label": "GGS Vorst"}, {"kommune": "Kaarst", "name": "Georg-Büchner-Gymnasium", "address": "Am Holzbüttger Haus 1, 41564 Kaarst", "itas": "", "label": "Georg-Büchner-Gymnasium"}, {"kommune": "Kaarst", "name": "Grundschule Budica", "address": "Lichtenvoorder Straße 35, 41564 Kaarst", "itas": "", "label": "Grundschule Budica"}, {"kommune": "Kaarst", "name": "Katholische Grundschule Kaarst", "address": "Alte Heerstraße 79, 41564 Kaarst", "itas": "", "label": "Katholische Grundschule Kaarst"}, {"kommune": "Kaarst", "name": "Matthias-Claudius-Schule", "address": "Grünstraße 8, 41564 Kaarst", "itas": "", "label": "Matthias-Claudius-Schule"}, {"kommune": "Kaarst", "name": "Realschule Kaarst", "address": "Halestraße 5, 41564 Kaarst", "itas": "", "label": "Realschule Kaarst"}, {"kommune": "Meerbusch", "name": "Adam-Riese-Schule", "address": "Witzfeldstraße 41-43, 40667 Meerbusch", "itas": "", "label": "Adam-Riese-Schule"}, {"kommune": "Meerbusch", "name": "Brüder-Grimm-Schule", "address": "Büdericher Allee 17-23, 40667 Meerbusch", "itas": "", "label": "Brüder-Grimm-Schule"}, {"kommune": "Meerbusch", "name": "Eichendorff-Schule", "address": "Görresstraße 4, 40670 Meerbusch", "itas": "", "label": "Eichendorff-Schule"}, {"kommune": "Meerbusch", "name": "Maria-Montessori-Gesamtschule", "address": "Weißenberger Weg 8-12, 40667 Meerbusch", "itas": "", "label": "Maria-Montessori-Gesamtschule"}, {"kommune": "Meerbusch", "name": "Martinus-Schule", "address": "Fouesnantplatz 2, 40670 Meerbusch", "itas": "", "label": "Martinus-Schule"}, {"kommune": "Meerbusch", "name": "Mataré-Gymnasium", "address": "Niederdonker Straße 32, 40667 Meerbusch", "itas": "", "label": "Mataré-Gymnasium"}, {"kommune": "Meerbusch", "name": "Mauritius-Schule", "address": "Dorfstraße 18, 40667 Meerbusch", "itas": "", "label": "Mauritius-Schule"}, {"kommune": "Meerbusch", "name": "Meerbusch-Gymnasium", "address": "Mönkesweg 58, 40670 Meerbusch", "itas": "", "label": "Meerbusch-Gymnasium"}, {"kommune": "Meerbusch", "name": "Nikolaus-Schule", "address": "Wienenweg 38, 40670 Meerbusch", "itas": "", "label": "Nikolaus-Schule"}, {"kommune": "Meerbusch", "name": "Pastor-Jacobs-Schule", "address": "Kemperallee 6, 40668 Meerbusch", "itas": "", "label": "Pastor-Jacobs-Schule"}, {"kommune": "Meerbusch", "name": "Realschule Osterath", "address": "Görresstraße 6, 40670 Meerbusch", "itas": "", "label": "Realschule Osterath"}, {"kommune": "Meerbusch", "name": "Theodor-Fliedner-Schule", "address": "Im Schieb 2-8, 40668 Meerbusch", "itas": "", "label": "Theodor-Fliedner-Schule"}];
+  // Telefonzentralen/Sekretariate, recherchiert am 11.12.2026 in offiziellen
+  // Schul- bzw. Kommunalverzeichnissen. Rufnummern ohne Trennzeichen werden
+  // vom tel:-Link direkt an die Telefon-App übergeben.
+  // Quellen: neuss.de/service/bildung/schulen; opendata.rhein-kreis-neuss.de
+  // (Schulverzeichnisse Neuss und Grevenbroich); juechen.de/lebenslagen/kitas-und-schulen;
+  // kaarst.de/schule-bildung-und-sport/schule/schulen-in-kaarst;
+  // meerbusch.de/leben-in-meerbusch/bildung-und-schule/schulen-in-meerbusch.
+  const schoolPhones = {
+    'Adolf-Clarenbach-Schule': '02131904350',
+    'Albert-Schweitzer-Schule': '02131904710',
+    'Alexander-v.-Humboldt-Gymnasium': '02131907430',
+    'Burgunderschule': '02131904570',
+    'Comenius-Schule': '02131907680',
+    'Die Brücke': '02131904370',
+    'Die Brücke Dep': '02131904390',
+    'Dreikönigenschule': '02131904592',
+    'Friedrich-von-Bodelschwingh-Schule': '02131904330',
+    'Ganztagsrealschule Norf': '0213791880',
+    'Gebrüder-Grimm-Schule': '02131904720',
+    'Gesamtschule an der Erft': '02131907550',
+    'Gesamtschule an der Erft Dep': '02131907550',
+    'Gesamtschule Nordstadt': '02131907610',
+    'Gesamtschule Nordstadt Dep': '02131907610',
+    'Gesamtschule Norf': '02131904450',
+    'Geschwister-Scholl-Grundschule': '02131904360',
+    'Görresschule': '02131904580',
+    'Grundschule Allerheiligen': '02131907720',
+    'Gymnasium Norf': '02131904070',
+    'Herbert-Karrenberg-Schule': '02131569937',
+    'Janusz-Korczak-Gesamtschule': '02131907500',
+    'Janusz-Korczak-Gesamtschule Dep': '02131907500',
+    'Karl-Kreiner-Schule': '02131904700',
+    'Kreuzschule': '02131904650',
+    'Kyburg': '02131904560',
+    'Leoschule': '02131904670',
+    'Marie-Curie-Gymnasium': '02131904400',
+    'Marie-Curie-Gymnasium Dep': '02131904400',
+    'Martin-Luther-Schule': '02131904660',
+    'Martinus-Schule Holzheim': '02131904730',
+    'Maximilian-Kolbe-Schule': '02131940560',
+    'Münsterschule': '02131904690',
+    'Nelly-Sachs-Gymnasium': '02131907400',
+    'Pestalozzischule': '02131904600',
+    'Quirinus-Gymnasium': '02131907460',
+    'Realschule Holzheim': '02131904780',
+    'Rita-Süssmuth-Realschule': '02131904780',
+    'Realschule Südstadt': '02131940563',
+    'Richard-Schirrman-Schule': '02137906377',
+    // Die Sekundarschule Neuss wurde zum 31.07.2023 geschlossen; keine aktive Nummer.
+    'St.-Andreas-Schule': '02131904770',
+    'St.-Hubertus-Schule': '02131904620',
+    'St.-Konrad-Schule': '02131904630',
+    'St.-Martinus-Schule': '02131904680',
+    'St.-Stephanus-Schule': '02131904750',
+    'St.Peter-Schule': '02131904500',
+    'Theodor-Schwann-Kolleg': '02131525510',
+    'VHS Neuss': '02131904151',
+
+    'Gemeinschaftsgrundschule Jüchen': '021659154601',
+    'Gesamtschule Jüchen': '021659154200',
+    'GS Hochneukirch-Otzenrath': '021659154501',
+    'Gymnasium Jüchen': '021659154100',
+    'Lindenschule': '021659154701',
+
+    '3. Gesamtschule Grevenbroich': '021816089270',
+    'Diedrich-Uhlhorn-Realschule': '021816089250',
+    'Erasmus-Gymnasium': '021816089100',
+    'Erich Kästner-Schule': '0218141879',
+    'Gebrüder-Grimm-Grundschule': '0218174018',
+    'GGS Kapellen': '0218218280',
+    'Grundschule Am Welchenberg': '0218161661',
+    'Grundschule Arche Noah': '0218141936',
+    'Grundschule Erftaue': '02181498476',
+    'Grundschule St. Josef': '0218163113',
+    'Jakobus-Schule': '021829633',
+    'Käthe-Kollwitz-Gesamtschule': '021816089140',
+    'Pascal-Gymnasium': '021816089200',
+    'KGS St. Martin': '021811388',
+    'Viktoria-Schule': '0218180433',
+    'Wilhelm-von-Humboldt-Gesamtschule': '02181608621',
+
+    'Albert-Einstein-Gymnasium': '02131512590',
+    'Astrid-Lindgren-Schule': '02131661963',
+    'Emmy-Noether-Gesamtschule': '02131202750',
+    'GGS Stakerseite': '021316619330',
+    'GGS Vorst': '02131886349',
+    'Georg-Büchner-Gymnasium': '02131795380',
+    'Grundschule Budica': '02131718570',
+    'Katholische Grundschule Kaarst': '02131406580',
+    'Matthias-Claudius-Schule': '02131402160',
+    'Realschule Kaarst': '021316619980',
+
+    'Adam-Riese-Schule': '0213213990',
+    'Brüder-Grimm-Schule': '02132754900',
+    'Eichendorff-Schule': '0215952080',
+    'Maria-Montessori-Gesamtschule': '0213299640',
+    'Martinus-Schule': '021596169',
+    'Mataré-Gymnasium': '02132509500',
+    'Mauritius-Schule': '02132754910',
+    'Meerbusch-Gymnasium': '0215996560',
+    'Nikolaus-Schule': '02159526611',
+    'Pastor-Jacobs-Schule': '0215060870',
+    'Realschule Osterath': '02159679710',
+    'Theodor-Fliedner-Schule': '0215060860'
+  };
+  schools.forEach(s => { s.phone = schoolPhones[s.label] || ''; });
+
   const routeKey = 'itk-neuss-route-v2';
   const prefsKey = 'itk-neuss-route-settings-v1';
   const state = { route: [], prefs: { start: 'current', custom: '' }, password: '', authed: false, locations: [], pending: null };
